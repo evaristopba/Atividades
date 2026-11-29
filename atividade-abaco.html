@@ -71,8 +71,19 @@ ol,ul{padding-left:22px}
   <section class="panel" id="p-jogar" role="tabpanel" aria-labelledby="t-jogar"></section>
 
   <section class="panel" id="p-rank" role="tabpanel" aria-labelledby="t-rank" hidden>
-    <h2 id="rk-titulo">🏆 Ranking Top 10</h2>
+    <div class="row" style="justify-content:flex-end"><button class="btn alt sm" id="pp-abrir" type="button">Painel do Professor</button></div>
+    <section id="pp" hidden style="border:1px solid #c9d9f0;border-radius:12px;padding:12px;margin:10px 0">
+      <h3>Painel do Professor</h3>
+      <div id="pp-login"><label for="pp-senha"><b>Senha</b></label><br><input type="password" id="pp-senha" autocomplete="off"><div class="row"><button class="btn" id="pp-entrar" type="button">Entrar</button><button class="btn alt" id="pp-cancelar" type="button">Cancelar</button></div><p id="pp-msg" role="status"></p></div>
+      <div id="pp-main" hidden>
+        <label for="pp-arq"><b>Arquivos de progresso final (.txt)</b></label><br><input type="file" id="pp-arq" accept=".txt,text/plain" multiple>
+        <div id="pp-lista" style="overflow-x:auto"></div><p id="pp-st" role="status"></p>
+        <div class="row"><button class="btn" id="pp-env" type="button" disabled>Enviar sessões válidas</button><button class="btn alt" id="pp-fechar" type="button">Fechar painel</button></div>
+      </div>
+    </section>
+    <h2 id="rk-titulo">🏆 Ranking Top 20</h2>
     <div id="rk-meu" role="status"></div>
+    <div id="rk-final" hidden><p>✅ Seu progresso final (.txt) foi salvo automaticamente. Se precisar, baixe novamente:</p><div class="row"><button class="btn alt" id="rk-baixar" type="button">Salvar Progresso Final (.txt)</button></div></div>
     <p id="rk-st" role="status"></p>
     <div class="row"><button class="btn" id="rk-re" hidden>Tentar reenviar</button><button class="btn" id="rk-up">Atualizar ranking</button></div>
     <div id="rk-lista"></div>
@@ -206,24 +217,27 @@ function saveFile(){
   const fn=downloadState();NOME_FIXO=true;save();
   say('Arquivo salvo: '+fn+' ('+fmtData(S.salvoEm)+'). O nome fica travado até o fim da atividade.');
 }
-function downloadState(){
+function baixarArq(env,nome){
+  const blob=new Blob([toB62(JSON.stringify(env))],{type:'text/plain'});
+  const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download=nome;
+  document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(a.href),1000);
+  return nome;
+}
+function downloadState(sub){
   tick();
   S.salvoEm=new Date().toISOString();
   const pj=JSON.stringify(S),hm=hmacHex(SEAL_KEY,pj);LASTSEAL=hm.slice(0,12).toUpperCase();
-  const blob=new Blob([toB62(JSON.stringify({schema:'ABACO_SIGNED_V1',payloadJson:pj,hmac:hm}))],{type:'text/plain'});
-  const a=document.createElement('a');
-  a.href=URL.createObjectURL(blob);a.download=safeName(S.name)+'_abaco.txt';
-  document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(a.href),1000);
-  return a.download;
+  LASTENV={schema:'ABACO_SIGNED_V1',payloadJson:pj,hmac:hm,rankingSubmitted:!!sub};
+  return baixarArq(LASTENV,safeName(S.name)+'_abaco.txt');
 }
 function finish(){
-  tick();if(!S.sid)S.sid=genSid();
-  const entry={activity:rkAct(),sessionId:S.sid,studentName:S.name,outcome:'VICTORY',score:S.pontos,baseScore:S.pontos,bonusScore:0,accuracyPercent:Math.round(S.score/T()*100),elapsedSeconds:Math.round((S.ms||0)/1000),masteredCount:S.score,totalQuestions:T(),finishedAt:Date.now(),integritySeal:''};
+  tick();if(!S.sid)S.sid=genSid();if(!S.fin)S.fin=Date.now();
+  const entry={activity:rkAct(),sessionId:S.sid,studentName:S.name,outcome:'VICTORY',score:S.pontos,baseScore:S.pontos,bonusScore:0,accuracyPercent:Math.round(S.score/T()*100),elapsedSeconds:Math.round((S.ms||0)/1000),masteredCount:S.score,totalQuestions:T(),finishedAt:S.fin,integritySeal:''};
   const jaEnviado=!!S.sent;S.sent=true;
-  const fn=downloadState();entry.integritySeal=LASTSEAL;
+  const fn=downloadState(jaEnviado);entry.integritySeal=LASTSEAL;FINAL={env:LASTENV,fn,sent:jaEnviado};REST_FIM=false;
   FIM={name:S.name,score:S.score,pontos:S.pontos,vidas:S.vidas,fn,tot:T(),em:S.salvoEm,seal:LASTSEAL};
   S=fresh();clearPonto();NOME_FIXO=false;
-  save();renderGame();openTab($('t-rank'));say('Arquivo salvo: '+fn+' ('+fmtData(FIM.em)+'). O nome foi apagado e a atividade foi reiniciada.');
+  save();renderGame();rkFinalShow();openTab($('t-rank'));say('Arquivo salvo: '+fn+' ('+fmtData(FIM.em)+'). O nome foi apagado e a atividade foi reiniciada.');
   if(!jaEnviado){rkLocalSave(entry);enviar(entry)}
 }
 function restoreFile(file,done){
@@ -240,7 +254,7 @@ function restoreFile(file,done){
       if(!valid(o))throw 0;
       if(!SERIE){say('Abra a atividade pelo link com serie=3, 4 ou 5 para restaurar.');if(done)done();return}
       if(o.serie!==undefined&&o.serie!==SERIE){say('Este arquivo é do '+nvl(o.serie)+'. Abra o link com serie='+o.serie+' para restaurá-lo.');if(done)done();return}
-      NOME_FIXO=!!o.name;S=norm(o);S.seg=Date.now();save();setPonto();renderGame();openTab($('t-jogar'));say('Progresso de '+S.name+' restaurado'+(S.salvoEm?' (arquivo salvo em '+fmtData(S.salvoEm)+')':'')+'!');
+      NOME_FIXO=!!o.name;S=norm(o);S.seg=Date.now();REST_FIM=S.i>=T()&&S.vidas>0;if(REST_FIM){RK.ent=null;RK.st='';rkStatus();rkDraw()}save();setPonto();renderGame();openTab($('t-jogar'));say('Progresso de '+S.name+' restaurado'+(S.salvoEm?' (arquivo salvo em '+fmtData(S.salvoEm)+')':'')+'!');
     }catch(e){say('Arquivo inválido. Escolha o arquivo _abaco.txt salvo pelo jogo.')}
     if(done)done();
   };
@@ -398,7 +412,7 @@ function newGame(){
   const kinds=shuffle(Object.entries(MIX[SERIE]).flatMap(([k,c])=>Array(c).fill(k)));
   const seen=new Set(),qs=[];
   kinds.forEach(k=>{let q,t=0;do{q=mkQuestion(k);t++}while(seen.has(q.k+q.t+q.n+q.p)&&t<30);seen.add(q.k+q.t+q.n+q.p);qs.push(q)});
-  FIM=null;delete S.salvoEm;S.sid=genSid();S.sent=false;S.ms=0;S.seg=Date.now();S.serie=SERIE;S.qs=qs;S.i=0;S.score=0;S.pontos=0;S.vidas=3;S.sel=null;save();setPonto();renderGame();
+  FIM=null;delete S.salvoEm;S.sid=genSid();S.sent=false;delete S.fin;S.ms=0;S.seg=Date.now();FINAL=null;REST_FIM=false;rkFinalShow();S.serie=SERIE;S.qs=qs;S.i=0;S.score=0;S.pontos=0;S.vidas=3;S.sel=null;save();setPonto();renderGame();
 }
 
 /* ---------- telas ---------- */
@@ -406,7 +420,7 @@ function say(t){$('pmsg').textContent=t}
 const nameBox=()=>`<p><label for="gname"><b>Nome do aluno</b></label><br><input type="text" id="gname" maxlength="40" autocomplete="off" value="${esc(S.name)}"${NOME_FIXO?' disabled':''}><br><small id="gname-dica">${NOME_FIXO?'Nome travado até o fim da atividade.':''}</small></p>`;
 function bindName(){const g=$('gname');if(g)g.oninput=()=>{if(NOME_FIXO)return;S.name=g.value.trim().slice(0,40);$('gname-dica').textContent='';save()}}
 function jogarNovamente(){
-  NOME_FIXO=false;FIM=null;
+  NOME_FIXO=false;FIM=null;FINAL=null;REST_FIM=false;rkFinalShow();
   S=fresh();clearPonto();save();renderGame();
   const g=$('gname');if(g)g.focus();
 }
@@ -429,7 +443,7 @@ function renderGame(){
   if(S.i>=T()){
     const sc=S.score,pc=S.pontos/(10*T());
     const msg=pc===1?'Perfeito! Você domina o ábaco! 🏆':pc>=.7?'Muito bem! Quase lá! 🌟':pc>=.4?'Bom começo! Jogue de novo para melhorar. 👍':'Vamos treinar mais um pouco. Releia a aba Como jogar e tente de novo. 💪';
-    el.innerHTML=`<h2>Fim da atividade${S.name?', '+esc(S.name):''}!</h2>${svgAbacus(String(sc))}<p class="q">Pontos: ${S.pontos} de ${10*T()}. Acertos de primeira: ${sc} de ${T()}. Vidas que sobraram: <span aria-label="${S.vidas} de 3">${hearts(S.vidas)}</span></p><p>${msg}</p>${nameBox()}<div class="row"><button class="btn" id="again">Jogar novamente</button><button class="btn alt" id="sv">Salvar progresso em arquivo</button></div>`;
+    el.innerHTML=`<h2>Fim da atividade${S.name?', '+esc(S.name):''}!</h2>${svgAbacus(String(sc))}<p class="q">Pontos: ${S.pontos} de ${10*T()}. Acertos de primeira: ${sc} de ${T()}. Vidas que sobraram: <span aria-label="${S.vidas} de 3">${hearts(S.vidas)}</span></p><p>${msg}</p>${REST_FIM?'<p class="fb right" role="status">Esta partida já foi finalizada anteriormente; por isso a pontuação desta sessão não foi reenviada ao ranking.</p>':''}${nameBox()}<div class="row"><button class="btn" id="again">Jogar novamente</button><button class="btn alt" id="sv">Salvar progresso em arquivo</button></div>`;
     $('again').onclick=jogarNovamente;$('sv').onclick=saveFile;bindName();
     return;
   }
@@ -514,16 +528,16 @@ let RK={ent:null,st:'',rows:null,fonte:'',at:0};
 function genSid(){const a='ABCDEFGHJKLMNPQRSTUVWXYZ23456789';let r='';try{const u=crypto.getRandomValues(new Uint8Array(6));for(const b of u)r+=a[b%32]}catch(e){for(let i=0;i<6;i++)r+=a[Math.floor(Math.random()*32)]}return 'ABA-'+(SERIE-2)+'-'+r}
 function tick(){const n=Date.now();S.ms=(S.ms||0)+(S.seg?n-S.seg:0);S.seg=n}
 function fetchT(url,opt,ms){const c=new AbortController(),t=setTimeout(()=>c.abort(),ms);return fetch(url,Object.assign({credentials:'omit',signal:c.signal},opt)).finally(()=>clearTimeout(t))}
-const rkUrl=(lim)=>RANK_URL+'?action=top10&activity='+rkAct()+'&limit='+lim+'&_t='+Date.now();
+const rkUrl=(lim,act)=>RANK_URL+'?action=top10&activity='+(act||rkAct())+'&limit='+lim+'&_t='+Date.now();
 function rkRows(j){if(Array.isArray(j))return j;if(!j||typeof j!=='object')return null;for(const k of['top10','top','entries','ranking','rows','items','data']){const v=j[k];if(Array.isArray(v))return v;if(v&&typeof v==='object'){const r=rkRows(v);if(r)return r}}return null}
-async function getTop10(){
-  for(let a=0;a<2;a++){try{const r=await fetchT(rkUrl(10),{},12000);const j=await r.json();if(j&&typeof j.activity==='string'&&j.activity!==rkAct())return[];const rows=rkRows(j);if(rows)return rows}catch(e){}}
+async function getTop10(lim,act){
+  for(let a=0;a<2;a++){try{const r=await fetchT(rkUrl(lim||20,act),{},12000);const j=await r.json();if(j&&typeof j.activity==='string'&&j.activity!==(act||rkAct()))return[];const rows=rkRows(j);if(rows)return rows}catch(e){}}
   return null}
 async function postEntry(entry){
-  const body=JSON.stringify({action:'submit',activity:rkAct(),entry}),hd={'Content-Type':'text/plain;charset=utf-8'};
+  const body=JSON.stringify({action:'submit',activity:entry.activity,entry}),hd={'Content-Type':'text/plain;charset=utf-8'};
   for(let a=1;a<=3;a++){
     try{
-      if(a>1){try{await fetchT(rkUrl(1),{},8000)}catch(e){}}
+      if(a>1){try{await fetchT(rkUrl(1,entry.activity),{},8000)}catch(e){}}
       const r=await fetchT(RANK_URL,{method:'POST',headers:hd,body},10000);
       let j=null;try{j=await r.json()}catch(e){}
       if(j&&(j.ok===false||j.success===false))throw new Error('rejeitado');
@@ -532,13 +546,13 @@ async function postEntry(entry){
   }
   try{
     await fetchT(RANK_URL,{method:'POST',mode:'no-cors',headers:hd,body},10000);
-    const rows=await getTop10();
+    const rows=await getTop10(200,entry.activity);
     return rows&&rows.some(x=>x&&x.sessionId===entry.sessionId)?'ok':'incerto';
   }catch(e){return 'falhou'}
 }
 async function enviar(entry){
   RK.ent=entry;RK.st='enviando';rkStatus();
-  RK.st=await postEntry(entry);rkStatus();
+  RK.st=await postEntry(entry);if(RK.st==='ok')ppMarca(entry.sessionId);rkStatus();
   RK.at=0;rkLoad();
 }
 function rkStatus(){
@@ -557,18 +571,18 @@ async function rkLoad(){
   box.textContent='Carregando ranking…';
   let rows=await getTop10(),fonte='online';
   if(rows)rows=rows.filter(x=>x&&(x.activity===undefined||x.activity===rkAct())&&String(x.sessionId||'').indexOf('ABA-'+(SERIE-2)+'-')===0);
-  if(!rows){rows=rkLocalGet().slice(0,10);fonte='local (sem conexão com o ranking online)'}
+  if(!rows){rows=rkLocalGet().slice(0,20);fonte='local (sem conexão com o ranking online)'}
   RK.rows=rows;RK.fonte=fonte;RK.at=Date.now();rkDraw();
 }
 function rkDraw(){
   const box=$('rk-lista');if(!box)return;
-  const r=(RK.rows||[]).slice(0,10),me=RK.ent?RK.ent.sessionId:null,pos=me?r.findIndex(x=>x&&x.sessionId===me):-1;
+  const r=(RK.rows||[]).slice(0,20),me=RK.ent?RK.ent.sessionId:null,pos=me?r.findIndex(x=>x&&x.sessionId===me):-1;
   const meu=$('rk-meu');
-  if(meu)meu.innerHTML=RK.ent?`<div class="fb right"><b>${esc(RK.ent.studentName)}</b>: ${RK.ent.score} pontos · ${RK.ent.accuracyPercent}% de aproveitamento · ${fmtT(RK.ent.elapsedSeconds)}<br>${pos>=0?'Você está em <b>'+(pos+1)+'º lugar</b> no Top 10! 🎉':(RK.st==='ok'?'Você ficou fora do Top 10 desta vez. Jogue de novo para subir!':'Seu resultado ainda não aparece no ranking online.')}</div>`:'';
+  if(meu)meu.innerHTML=RK.ent?`<div class="fb right"><b>${esc(RK.ent.studentName)}</b>: ${RK.ent.score} pontos · ${RK.ent.accuracyPercent}% de aproveitamento · ${fmtT(RK.ent.elapsedSeconds)}<br>${pos>=0?'Você está em <b>'+(pos+1)+'º lugar</b> no Top 20! 🎉':(RK.st==='ok'?'Você ficou fora do Top 20 desta vez. Jogue de novo para subir!':'Seu resultado ainda não aparece no ranking online.')}</div>`:'';
   box.innerHTML=r.length?`<table><thead><tr><th>#</th><th>Aluno</th><th>Pontos</th><th>Aproveit.</th><th>Tempo</th></tr></thead><tbody>${r.map((x,i)=>`<tr${i===pos?' style="font-weight:700"':''}><td>${i+1}</td><td>${esc(String(x.studentName||x.name||x.nome||x.aluno||'—'))}${i===pos?' ← você':''}</td><td>${esc(String(x.score??x.pontos??'—'))}</td><td>${esc(String(x.accuracyPercent??x.aproveitamento??'—'))}%</td><td>${fmtT(x.elapsedSeconds??x.tempo)}</td></tr>`).join('')}</tbody></table><p><small>Fonte: ${RK.fonte}</small></p>`:'<p>Ainda não há resultados no ranking.</p>';
 }
 function rkInit(){
-  $('rk-titulo').textContent='🏆 Ranking Top 10'+(SERIE?' · '+nvl(SERIE):'');
+  $('rk-titulo').textContent='🏆 Ranking Top 20'+(SERIE?' · '+nvl(SERIE):'');
   $('rk-re').onclick=()=>RK.ent&&enviar(RK.ent);
   $('rk-up').onclick=()=>{RK.at=0;rkLoad()};
   rkStatus();
@@ -579,6 +593,83 @@ if(/[?&]export=1\b/.test(location.search)){
   b.onclick=async()=>{let h;try{h=await (await fetch(location.href.split('#')[0].split('?')[0])).text()}catch(e){h='<!DOCTYPE html>\n'+document.documentElement.outerHTML}
     const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([h],{type:'text/html'}));a.download='atividade-abaco.html';document.body.appendChild(a);a.click();a.remove()};
   document.body.appendChild(b);
+}
+
+
+/* ---------- arquivo final, aviso e painel do professor ---------- */
+let FINAL=null,LASTENV=null,REST_FIM=false,PP={items:[],ok:false};
+const PP_KEY='abaco_enviados_v1';
+function rkFinalShow(){const f=$('rk-final');if(f)f.hidden=!FINAL}
+function ppEnviados(){try{const a=JSON.parse(localStorage.getItem(PP_KEY));return new Set(Array.isArray(a)?a:[])}catch(e){return new Set()}}
+function ppMarca(id){try{const a=ppEnviados();a.add(id);localStorage.setItem(PP_KEY,JSON.stringify(Array.from(a).slice(-2000)))}catch(e){}}
+const ppSenha=()=>{const d=new Date();return String(d.getDate()).padStart(2,'0')+String(d.getMonth()+1).padStart(2,'0')+d.getFullYear()};
+function ppTrancar(){
+  PP={items:[],ok:false};
+  $('pp').hidden=true;$('pp-main').hidden=true;$('pp-login').hidden=false;
+  $('pp-senha').value='';$('pp-msg').textContent='';$('pp-arq').value='';$('pp-lista').innerHTML='';$('pp-st').textContent='';$('pp-env').disabled=true;
+}
+async function ppValida(f){
+  const it={nome:'—',sid:'—',pontos:'—',acc:'—',tempo:'—',st:'Inválido',motivo:''},bad=m=>{it.motivo=m;return it};
+  let env,o;
+  try{const t=(await f.text()).trim();if(!/^[0-9A-Za-z]+$/.test(t))return bad('Não é um arquivo de progresso do jogo');env=JSON.parse(fromB62(t))}catch(e){return bad('Arquivo ilegível')}
+  if(!env||env.schema!=='ABACO_SIGNED_V1'||typeof env.payloadJson!=='string'||typeof env.hmac!=='string')return bad('Sem assinatura (versão antiga)');
+  if(!safeEq(hmacHex(SEAL_KEY,env.payloadJson),env.hmac.toLowerCase()))return bad('Assinatura inválida: arquivo alterado');
+  try{o=JSON.parse(env.payloadJson)}catch(e){return bad('Dados ilegíveis')}
+  if(!valid(o))return bad('Dados inconsistentes');
+  it.nome=String(o.name||'').trim();it.sid=String(o.sid||'—');
+  if(it.nome.length<2)return bad('Nome do aluno inválido (mínimo 2 caracteres)');
+  const m=/^ABA-([1-3])-[A-Z2-9]{6}$/.exec(o.sid||'');
+  if(!m||o.serie!==+m[1]+2)return bad('sessionId inválido ou de outro nível');
+  if(!Array.isArray(o.qs)||o.qs.length!==NOVO||o.i!==NOVO||!(o.vidas>0))return bad('Partida não finalizada');
+  let pt=0,ac=0,tent=NOVO;
+  for(const q of o.qs){const e=erros(q);if(!Number.isInteger(e)||e<0||e>60)return bad('Erros por pergunta inconsistentes');pt+=pts(e);if(e===0)ac++;tent+=e}
+  if(pt!==o.pontos||ac!==o.score)return bad('Pontuação não confere com a fórmula oficial');
+  if(!Number.isInteger(o.ms)||o.ms<tent*1000||o.ms>2592000000)return bad('Tempo incompatível com as tentativas');
+  if(!Number.isInteger(o.fin)||o.fin<1704067200000||o.fin>Date.now()+864e5)return bad('Sem data de conclusão válida (finishedAt)');
+  it.pontos=pt;it.acc=Math.round(ac/NOVO*100);it.tempo=fmtT(o.ms/1000);it.st='Pronto';it.sub=env.rankingSubmitted===true;
+  it.entry={activity:'Abaco'+(o.serie-2),sessionId:o.sid,studentName:it.nome,outcome:'VICTORY',score:pt,baseScore:pt,bonusScore:0,accuracyPercent:it.acc,elapsedSeconds:Math.round(o.ms/1000),masteredCount:ac,totalQuestions:NOVO,finishedAt:o.fin,integritySeal:env.hmac.slice(0,12).toUpperCase()};
+  return it;
+}
+function ppDraw(){
+  const L=PP.items;
+  $('pp-lista').innerHTML=L.length?`<table><thead><tr><th>Aluno</th><th>sessionId</th><th>Pontos</th><th>Aproveit.</th><th>Tempo</th><th>Status</th><th>Motivo</th></tr></thead><tbody>${L.map(i=>`<tr><td>${esc(i.nome)}</td><td>${esc(i.sid)}</td><td>${i.pontos}</td><td>${i.acc}${i.acc==='—'?'':'%'}</td><td>${i.tempo}</td><td><b>${i.st}</b></td><td>${esc(i.motivo)}</td></tr>`).join('')}</tbody></table>`:'';
+  $('pp-env').disabled=!L.some(i=>i.st==='Pronto'||i.st==='Falhou');
+}
+async function ppAnalisa(){
+  const fs=Array.from($('pp-arq').files);if(!PP.ok||!fs.length)return;
+  $('pp-st').textContent='Validando '+fs.length+' arquivo(s)…';
+  const L=[];for(const f of fs)L.push(await ppValida(f));
+  const acts={};let falhou=false;
+  for(const i of L)if(i.st==='Pronto')acts[i.entry.activity]=null;
+  for(const a of Object.keys(acts)){const rows=await getTop10(1000,a);if(rows)acts[a]=new Set(rows.map(r=>r&&r.sessionId).filter(Boolean));else{acts[a]=new Set();falhou=true}}
+  const env=ppEnviados(),vistos=new Set();
+  for(const i of L){if(i.st!=='Pronto')continue;const id=i.entry.sessionId;
+    const dup=i.sub?'Arquivo marcado como já enviado ao ranking':acts[i.entry.activity].has(id)?'Sessão já consta no ranking online':env.has(id)?'Envio já confirmado neste aparelho':vistos.has(id)?'sessionId repetido neste lote':'';
+    if(dup){i.st='Duplicado';i.motivo=dup}else i.motivo='Válido para envio';
+    vistos.add(id)}
+  PP.items=L;ppDraw();
+  const n=t=>L.filter(i=>i.st===t).length;
+  $('pp-st').textContent=n('Pronto')+' pronto(s), '+n('Duplicado')+' duplicado(s), '+n('Inválido')+' inválido(s).'+(falhou?' Não consegui varrer o ranking online; confira a conexão.':'');
+}
+async function ppEnviar(){
+  const L=PP.items.filter(i=>i.st==='Pronto'||i.st==='Falhou');if(!L.length)return;
+  $('pp-env').disabled=true;$('pp-arq').disabled=true;
+  for(const i of L){i.motivo='Enviando…';ppDraw();const r=await postEntry(i.entry);
+    if(r==='ok'){i.st='Enviado';i.motivo='Confirmado no ranking online';ppMarca(i.entry.sessionId)}
+    else if(r==='incerto'){i.st='Incerto';i.motivo='Enviado, mas sem confirmação no ranking'}
+    else{i.st='Falhou';i.motivo='Falha de rede; tente enviar de novo'}
+    ppDraw()}
+  $('pp-arq').disabled=false;RK.at=0;rkLoad();
+  $('pp-st').textContent=PP.items.filter(i=>i.st==='Enviado').length+' sessão(ões) enviada(s). Ranking atualizado.';
+  ppDraw();
+}
+function ppInit(){
+  $('pp-abrir').onclick=()=>{if($('pp').hidden){$('pp').hidden=false;$('pp-senha').focus()}else ppTrancar()};
+  const entrar=()=>{if(safeEq($('pp-senha').value.trim(),ppSenha())){PP.ok=true;$('pp-login').hidden=true;$('pp-main').hidden=false;$('pp-senha').value='';$('pp-msg').textContent=''}else $('pp-msg').textContent='Senha incorreta.'};
+  $('pp-entrar').onclick=entrar;$('pp-senha').onkeydown=e=>{if(e.key==='Enter')entrar()};
+  $('pp-cancelar').onclick=ppTrancar;$('pp-fechar').onclick=ppTrancar;
+  $('pp-arq').onchange=ppAnalisa;$('pp-env').onclick=ppEnviar;
+  $('rk-baixar').onclick=()=>{if(FINAL)baixarArq(Object.assign({},FINAL.env,{rankingSubmitted:RK.st==='ok'||FINAL.sent}),FINAL.fn)};
 }
 
 /* ---------- habilidades (BNCC) ---------- */
@@ -619,7 +710,7 @@ function renderHab(){
 
 /* ---------- abas ---------- */
 const tabs=[...document.querySelectorAll('[role=tab]')];
-function openTab(t){if(t.id==='t-rank')rkLoad();
+function openTab(t){if(t.id==='t-rank')rkLoad();else ppTrancar();
   tabs.forEach(x=>{const on=x===t;x.setAttribute('aria-selected',on);$(x.getAttribute('aria-controls')).hidden=!on})}
 tabs.forEach((t,i)=>{
   t.onclick=()=>openTab(t);
@@ -631,7 +722,7 @@ tabs.forEach((t,i)=>{
 });
 $('ex').innerHTML=svgAbacus('245');
 if(SERIE){$('serie-tag').textContent=' · '+nvl(SERIE);document.title='Atividade: Ábaco · '+nvl(SERIE)}
-renderGame();renderProg();renderHab();rkInit();
+renderGame();renderProg();renderHab();rkInit();ppInit();
 </script>
 </body>
 </html>
