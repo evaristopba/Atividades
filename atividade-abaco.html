@@ -256,7 +256,7 @@ function restoreFile(file,done){
       if(!valid(o))throw 0;
       if(!SERIE){say('Abra a atividade pelo link com serie=3, 4 ou 5 para restaurar.');if(done)done();return}
       if(o.serie!==undefined&&o.serie!==SERIE){say('Este arquivo é do '+nvl(o.serie)+'. Abra o link com serie='+o.serie+' para restaurá-lo.');if(done)done();return}
-      NOME_FIXO=!!o.name;S=norm(o);S.seg=Date.now();REST_FIM=S.i>=T()&&S.vidas>0;if(REST_FIM){RK.ent=null;RK.st='';rkStatus();rkDraw()}save();setPonto();renderGame();openTab($('t-jogar'));say('Progresso de '+S.name+' restaurado'+(S.salvoEm?' (arquivo salvo em '+fmtData(S.salvoEm)+')':'')+'!');
+      NOME_FIXO=!!o.name;S=norm(o);S.seg=Date.now();REST_FIM=S.i>=T()&&S.vidas>0;if(REST_FIM){RK.ent=null;RK.st='';rkStatus();rkDraw()}else if(!/^ABA-[1-3]-[A-Z2-9]{6}$/.test(S.sid||''))S.sid=genSid();save();setPonto();renderGame();openTab($('t-jogar'));say('Progresso de '+S.name+' restaurado'+(S.salvoEm?' (arquivo salvo em '+fmtData(S.salvoEm)+')':'')+'!');
     }catch(e){say('Arquivo inválido. Escolha o arquivo _abaco.txt salvo pelo jogo.')}
     if(done)done();
   };
