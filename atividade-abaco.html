@@ -52,6 +52,8 @@ td,th{padding:6px 8px;border-bottom:1px solid var(--line);text-align:left}
 ol,ul{padding-left:22px}
 @media(prefers-reduced-motion:reduce){*{transition:none!important}}
 [hidden]{display:none!important}
+#pp{width:min(960px,94vw);max-height:90vh;overflow:auto;border:1px solid #c9d9f0;border-radius:16px;padding:18px;background:#fff;color:inherit;font:inherit}
+#pp::backdrop{background:rgba(20,30,50,.55)}
 </style>
 </head>
 <body>
@@ -72,15 +74,15 @@ ol,ul{padding-left:22px}
 
   <section class="panel" id="p-rank" role="tabpanel" aria-labelledby="t-rank" hidden>
     <div class="row" style="justify-content:flex-end"><button class="btn alt sm" id="pp-abrir" type="button">Painel do Professor</button></div>
-    <section id="pp" hidden style="border:1px solid #c9d9f0;border-radius:12px;padding:12px;margin:10px 0">
-      <h3>Painel do Professor</h3>
+    <dialog id="pp" aria-labelledby="pp-tit">
+      <h3 id="pp-tit">Painel do Professor</h3>
       <div id="pp-login"><label for="pp-senha"><b>Senha</b></label><br><input type="password" id="pp-senha" autocomplete="off"><div class="row"><button class="btn" id="pp-entrar" type="button">Entrar</button><button class="btn alt" id="pp-cancelar" type="button">Cancelar</button></div><p id="pp-msg" role="status"></p></div>
       <div id="pp-main" hidden>
         <label for="pp-arq"><b>Arquivos de progresso final (.txt)</b></label><br><input type="file" id="pp-arq" accept=".txt,text/plain" multiple>
         <div id="pp-lista" style="overflow-x:auto"></div><p id="pp-st" role="status"></p>
         <div class="row"><button class="btn" id="pp-env" type="button" disabled>Enviar sessões válidas</button><button class="btn alt" id="pp-fechar" type="button">Fechar painel</button></div>
       </div>
-    </section>
+    </dialog>
     <h2 id="rk-titulo">🏆 Ranking Top 20</h2>
     <div id="rk-meu" role="status"></div>
     <div id="rk-final" hidden><p>✅ Seu progresso final (.txt) foi salvo automaticamente. Se precisar, baixe novamente:</p><div class="row"><button class="btn alt" id="rk-baixar" type="button">Salvar Progresso Final (.txt)</button></div></div>
@@ -605,7 +607,8 @@ function ppMarca(id){try{const a=ppEnviados();a.add(id);localStorage.setItem(PP_
 const ppSenha=()=>{const d=new Date();return String(d.getDate()).padStart(2,'0')+String(d.getMonth()+1).padStart(2,'0')+d.getFullYear()};
 function ppTrancar(){
   PP={items:[],ok:false};
-  $('pp').hidden=true;$('pp-main').hidden=true;$('pp-login').hidden=false;
+  if($('pp').open)$('pp').close();document.body.style.overflow='';
+  $('pp-main').hidden=true;$('pp-login').hidden=false;
   $('pp-senha').value='';$('pp-msg').textContent='';$('pp-arq').value='';$('pp-lista').innerHTML='';$('pp-st').textContent='';$('pp-env').disabled=true;
 }
 async function ppValida(f){
@@ -664,7 +667,9 @@ async function ppEnviar(){
   ppDraw();
 }
 function ppInit(){
-  $('pp-abrir').onclick=()=>{if($('pp').hidden){$('pp').hidden=false;$('pp-senha').focus()}else ppTrancar()};
+  $('pp-abrir').onclick=()=>{if(!$('pp').open){$('pp').showModal();document.body.style.overflow='hidden';$('pp-senha').focus()}};
+  $('pp').addEventListener('close',ppTrancar);
+  $('pp').addEventListener('click',e=>{if(e.target===$('pp'))ppTrancar()});
   const entrar=()=>{if(safeEq($('pp-senha').value.trim(),ppSenha())){PP.ok=true;$('pp-login').hidden=true;$('pp-main').hidden=false;$('pp-senha').value='';$('pp-msg').textContent=''}else $('pp-msg').textContent='Senha incorreta.'};
   $('pp-entrar').onclick=entrar;$('pp-senha').onkeydown=e=>{if(e.key==='Enter')entrar()};
   $('pp-cancelar').onclick=ppTrancar;$('pp-fechar').onclick=ppTrancar;
