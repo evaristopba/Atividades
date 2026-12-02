@@ -292,7 +292,7 @@ const tileOf=id=>id>=104?{id,c:4,n:0}:{id,c:(id%52)/13|0,n:id%13+1};
 const escHtml=s=>String(s||'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const MAPA_SALAS={'1a-cp':'Escola Capitão - 1º ano A - Manhã','1b-cp':'Escola Capitão - 1º ano B - Manhã','1c-cp':'Escola Capitão - 1º ano C - Manhã','2a-cp':'Escola Capitão - 2º ano A - Manhã','2b-cp':'Escola Capitão - 2º ano B - Manhã','2c-cp':'Escola Capitão - 2º ano C - Manhã','3a-cp':'Escola Capitão - 3º ano A - Manhã','3b-cp':'Escola Capitão - 3º ano B - Manhã','3c-cp':'Escola Capitão - 3º ano C - Manhã','4a-cp':'Escola Capitão - 4º ano A - Manhã','4b-cp':'Escola Capitão - 4º ano B - Tarde','5a-cp':'Escola Capitão - 5º ano A - Manhã','5b-cp':'Escola Capitão - 5º ano B - Manhã','5c-cp':'Escola Capitão - 5º ano C - Tarde','1a-th':'Escola Thereza - 1º ano A - Manhã','1b-th':'Escola Thereza - 1º ano B - Tarde','2a-th':'Escola Thereza - 2º ano A - Manhã','2b-th':'Escola Thereza - 2º ano B - Manhã','3a-th':'Escola Thereza - 3º ano A - Manhã','3b-th':'Escola Thereza - 3º ano B - Manhã','4a-th':'Escola Thereza - 4º ano A - Manhã','4b-th':'Escola Thereza - 4º ano B - Manhã','4c-th':'Escola Thereza - 4º ano C - Tarde','5a-th':'Escola Thereza - 5º ano A - Manhã','5b-th':'Escola Thereza - 5º ano B - Tarde'};
 const FIREBASE_CONFIG={apiKey:"AIzaSyA9eapu_h3mbN35TOVc2kbv86J7OFLRk4k",authDomain:"meu-super-jogo-stop.firebaseapp.com",databaseURL:"https://meu-super-jogo-stop-default-rtdb.firebaseio.com",projectId:"meu-super-jogo-stop",storageBucket:"meu-super-jogo-stop.firebasestorage.app",messagingSenderId:"958593186721",appId:"1:958593186721:web:29fd0897255ccb8e44a9e0",measurementId:"G-WGRJWRVBEN"};
-let db,auth,isFirebaseDirect=false,isBrowserLocal=false,rootNode='rummikub',srvOffset=0;const rp=p=>rootNode?`${rootNode}/${p}`:p;const activeSubs=new Map();
+let db,auth,isFirebaseDirect=false,isBrowserLocal=false,isServerMode=false,isSrvAuth=false,rootNode='rummikub',srvOffset=0;const rp=p=>rootNode?`${rootNode}/${p}`:p;const activeSubs=new Map();
 const rkStore=()=>sessionStorage;
 const syncBC=typeof BroadcastChannel!=='undefined'?new BroadcastChannel('rummikub_local_sync'):null;
 const notifySync=()=>{if(syncBC)try{syncBC.postMessage(Date.now())}catch(e){}};
@@ -542,9 +542,99 @@ async function fbExec(action,d,uid){
     bad('Ação inválida');
   }catch(e){throw fbErr(e)}
 }
+async function apiExec(action,d){
+  const tok=auth&&auth.currentUser?await auth.currentUser.getIdToken():'';
+  const r=await fetch('/api/game',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({...(d||{}),action,token:tok})});
+  const j=await r.json().catch(()=>({}));
+  if(!r.ok||!j.ok)throw new Error(j.error||'Erro no servidor');
+  if(j.token&&auth&&auth._isSrv)auth._tok=j.token;
+  return j;
+}
+function makeLocalServerDb(token){
+  return{
+    ref(p){
+      const norm=String(p||'').replace(/^\/+|\/+$/g,'');
+      return{
+        on(ev,cb,errCb){
+          if(ev!=='value')return;
+          this.off();
+          if(typeof EventSource!=='undefined'){
+            const es=new EventSource(`/api/local/stream?path=${encodeURIComponent(norm)}&token=${encodeURIComponent(token)}`);
+            es.onmessage=e=>{try{const v=JSON.parse(e.data);cb({val:()=>v})}catch(err){}};
+            es.onerror=()=>{if(es.readyState===EventSource.CLOSED&&errCb)errCb(new Error('Conexão encerrada'))};
+            activeSubs.set(norm,()=>es.close());
+          }else{
+            let closed=false,last='__init__';
+            const pull=async()=>{if(closed)return;try{const r=await fetch(`/api/local/rtdb?path=${encodeURIComponent(norm)}&token=${encodeURIComponent(token)}`);const j=await r.json();if(!r.ok)throw new Error(j.error||'Sem permissão');const s=JSON.stringify(j.val);if(s!==last){last=s;cb({val:()=>j.val})}}catch(e){if(errCb)errCb(e)}};
+            pull();const tm=setInterval(pull,1200);
+            activeSubs.set(norm,()=>{closed=true;clearInterval(tm)});
+          }
+        },
+        off(){const stop=activeSubs.get(norm);if(stop){stop();activeSubs.delete(norm)}},
+        async once(){
+          const r=await fetch(`/api/local/rtdb?path=${encodeURIComponent(norm)}&token=${encodeURIComponent(token)}`);
+          const j=await r.json();if(!r.ok)throw new Error(j.error||'Sem permissão');
+          return{val:()=>j.val};
+        }
+      };
+    }
+  };
+}
 let _readyP=null;
 async function initApp(){
   let storedUid='';try{storedUid=sessionStorage.getItem('rk_uid')||''}catch(e){}
+  const host=(location.hostname||'').toLowerCase();
+  if(location.protocol!=='file:'&&!host.endsWith('.github.io')){
+    try{
+      const cfgRes=await fetch('/api/config',{cache:'no-store'});
+      if(cfgRes.ok&&(cfgRes.headers.get('content-type')||'').includes('application/json')){
+        const cfg=await cfgRes.json();
+        if(cfg&&cfg.serverGame){
+          rootNode=String(cfg.rootNode??'rummikub').replace(/^\/+|\/+$/g,'');
+          if(cfg.mode==='firebase'){
+            const fbCfg=cfg.config||FIREBASE_CONFIG;
+            if(!fbCfg||!fbCfg.databaseURL)throw new Error('Configuração do Firebase ausente');
+            if(!firebase.apps.length)firebase.initializeApp(fbCfg);
+            db=firebase.database();
+            try{db.ref('.info/serverTimeOffset').on('value',s=>{const v=s.val();if(typeof v==='number')srvOffset=v},()=>{})}catch(e){}
+            let uid='';
+            try{
+              const fa=firebase.auth();
+              try{if(fa.setPersistence&&firebase.auth.Auth&&firebase.auth.Auth.Persistence)await fa.setPersistence(firebase.auth.Auth.Persistence.SESSION)}catch(e){}
+              let cred={user:fa.currentUser};
+              if(!cred.user)cred=await fa.signInAnonymously();
+              if(cred&&cred.user&&cred.user.uid){uid=cred.user.uid;auth=fa;isSrvAuth=false}
+            }catch(e){}
+            if(!uid){
+              const sr=await fetch('/api/game',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({action:'session',uid:storedUid})});
+              const sj=await sr.json().catch(()=>({}));
+              if(!sr.ok||!sj.ok||!sj.token){const fe=new Error((sj&&sj.error)||'Falha ao iniciar sessão segura no servidor');fe._fatalAuth=true;throw fe}
+              uid=sj.uid;isSrvAuth=true;
+              auth={_isSrv:true,_tok:sj.token,currentUser:{uid,async getIdToken(){return auth._tok}}};
+            }
+            try{sessionStorage.setItem('rk_uid',uid)}catch(e){}
+            isServerMode=true;isFirebaseDirect=false;isBrowserLocal=false;
+            setSyncLbl('servidor seguro');
+            return{mode:'server-firebase',rootNode};
+          }
+          if(cfg.mode==='local'){
+            const ar=await fetch('/api/local/auth',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({uid:storedUid})});
+            const aj=await ar.json();if(!ar.ok||!aj.token)throw new Error(aj.error||'Erro na autenticação local');
+            try{sessionStorage.setItem('rk_uid',aj.uid)}catch(e){}
+            isSrvAuth=false;
+            auth={currentUser:{uid:aj.uid,async getIdToken(){return aj.token}},async signInAnonymously(){return{user:this.currentUser}}};
+            db=makeLocalServerDb(aj.token);
+            isServerMode=true;isFirebaseDirect=false;isBrowserLocal=false;
+            setSyncLbl('servidor local');
+            return{mode:'server-local',rootNode};
+          }
+        }
+      }
+    }catch(e){
+      if(e&&e._fatalAuth)throw e;
+      if(/Anônimo|autenticar|Firebase/i.test(String(e&&e.message)))throw e;
+    }
+  }
   if(typeof firebase!=='undefined'&&FIREBASE_CONFIG&&FIREBASE_CONFIG.databaseURL){
     if(!firebase.apps.length)firebase.initializeApp(FIREBASE_CONFIG);
     db=firebase.database();
@@ -558,10 +648,10 @@ async function initApp(){
     }catch(e){}
     try{sessionStorage.setItem('rk_uid',uid)}catch(e){}
     auth={currentUser:{uid,async getIdToken(){return uid}},async signInAnonymously(){return{user:this.currentUser}}};
-    isFirebaseDirect=true;isBrowserLocal=false;setSyncLbl('Firebase online');
+    isServerMode=false;isFirebaseDirect=true;isBrowserLocal=false;setSyncLbl('Firebase online');
     return{mode:'firebase',rootNode};
   }
-  isFirebaseDirect=false;isBrowserLocal=true;setSyncLbl('offline (mesmo navegador)');
+  isServerMode=false;isFirebaseDirect=false;isBrowserLocal=true;setSyncLbl('offline (mesmo navegador)');
   if($('offlineBanner'))$('offlineBanner').hidden=false;
   const uid=storedUid||('anon_'+Math.random().toString(16).slice(2,10)+Date.now().toString(16).slice(-4));
   try{sessionStorage.setItem('rk_uid',uid)}catch(e){}
@@ -581,6 +671,7 @@ function closePedagogico(){$('modalPedagogico').classList.remove('active')}
 function setPedTab(t){$('tab-jogo').classList.toggle('active',t==='jogo');$('tab-bncc').classList.toggle('active',t==='bncc');$('pane-jogo').classList.toggle('active',t==='jogo');$('pane-bncc').classList.toggle('active',t==='bncc')}
 async function call(action,d){
   await ensureReady();
+  if(isServerMode)return apiExec(action,d);
   if(isFirebaseDirect)return fbExec(action,d,auth.currentUser.uid);
   return bExec(action,d,auth.currentUser.uid);
 }
@@ -658,7 +749,7 @@ async function loadOpenRooms(){
   if(!loadedOnce)box.innerHTML='<p style="color:var(--muted);font-size:.9rem">Buscando mesas disponíveis...</p>';
   try{
     await ensureReady();
-    if(isFirebaseDirect){
+    if(isFirebaseDirect||isServerMode){
       const [snap,rSnap]=await Promise.all([db.ref(rp('rooms')).once('value'),db.ref(rp('ranking')).once('value')]);
       loadedOnce=true;openRoomsCache=roomsObjToLobby(snap.val());rankCache=rSnap.val()||{};
       renderTurmaChips();renderOpenRooms();renderHomeRanking();return;
@@ -679,9 +770,9 @@ async function startHome(){
   if(rankRef){rankRef.off();rankRef=null}
   try{
     await ensureReady();
-    if(isFirebaseDirect){
+    if(isFirebaseDirect||isServerMode){
       if($('home').hidden)return;
-      if(!loadedOnce)$('openRooms').innerHTML='<p style="color:var(--muted);font-size:.9rem">Conectando ao Firebase e buscando mesas...</p>';
+      if(!loadedOnce)$('openRooms').innerHTML='<p style="color:var(--muted);font-size:.9rem">Conectando e buscando mesas...</p>';
       lobbyRef=db.ref(rp('rooms'));
       lobbyRef.on('value',snap=>{
         loadedOnce=true;openRoomsCache=roomsObjToLobby(snap.val());
@@ -713,7 +804,31 @@ async function joinDirect(c){if(!getName())return;try{const j=await call('join',
 async function quickJoinRoom(){if(!getName())return;try{const j=await call('quickJoin',{name,turma:activeTurma});slot=j.slot;save(j.code);listen(j.code)}catch(e){hmsg(e.message);showToast(e.message,'error')}}
 function leave(){try{rkStore().removeItem('rk')}catch(e){}ref&&ref.off();hr&&hr.off();R=null;slot=-1;wonOnce=0;lastDrawnId=null;startHome()}
 function leaveOrBack(){openConfirm('🚪','Sair da Mesa?','Deseja sair desta mesa de Rummikub?','Sair',leave)}
-function listen(c){code=c;ref&&ref.off();hr&&hr.off();R=null;stamp='';wonOnce=0;lastDrawnId=null;ref=db.ref(rp('rooms/'+c));ref.on('value',s=>{R=s.val();if(!R){showToast('Mesa encerrada pelo professor.','error');return leave()}paint()},err=>{showToast(fbErr(err).message,'error');leave()});hr=db.ref(rp('hands/'+c+'/'+auth.currentUser.uid));hr.on('value',s=>{hver++;G.me=J(s.val()).map(tileOf);if(R)paint()},()=>{})}
+function listen(c){
+  code=c;ref&&ref.off();hr&&hr.off();R=null;stamp='';wonOnce=0;lastDrawnId=null;
+  let lastHandKey='',lastHandJson='';
+  const applyHand=arr=>{const nextJson=JSON.stringify(arr||[]);if(nextJson===lastHandJson)return;lastHandJson=nextJson;hver++;G.me=(arr||[]).map(tileOf);if(R)paint()};
+  if(isSrvAuth){
+    let stopped=false,inFlight=null;
+    const syncHand=async()=>{if(stopped)return;if(inFlight)return inFlight;inFlight=apiExec('readHand',{code:c}).then(j=>{if(!stopped&&j&&j.exists)applyHand(j.hand||[])}).catch(()=>{}).finally(()=>{inFlight=null});return inFlight};
+    const tm=setInterval(syncHand,2500);
+    hr={off(){stopped=true;clearInterval(tm)},sync:syncHand};
+    syncHand();
+  }else{
+    hr=db.ref(rp('hands/'+c+'/'+auth.currentUser.uid));
+    hr.on('value',s=>{applyHand(J(s.val()))},()=>{});
+  }
+  ref=db.ref(rp('rooms/'+c));
+  ref.on('value',s=>{
+    R=s.val();
+    if(!R){showToast('Mesa encerrada pelo professor.','error');return leave()}
+    if(isSrvAuth&&hr&&hr.sync){
+      const hk=[R.status,R.moves,R.dturn,(R.taken||'').length,JSON.stringify(R.counts||{})].join('|');
+      if(hk!==lastHandKey){lastHandKey=hk;hr.sync()}
+    }
+    paint();
+  },err=>{showToast(fbErr(err).message,'error');leave()});
+}
 
 function paint(){
   const ps=Object.values(R.players||{}),P=ps.length;
@@ -736,7 +851,7 @@ function renderDeal(){
   $('msg').textContent=mine?`Sua vez: escolha 14 posições no monte (${dsel.size}/14). Só serão reveladas ao confirmar.`:R.dturn>slot&&G.me.length?'Você já escolheu suas 14 peças. Aguarde os colegas.':`Aguarde: ${who} está escolhendo as peças...`;
   $('dctl').hidden=!(mine&&dsel.size===14);
 }
-async function confirmDeal(){if(dsel.size!==14||pend)return;pend=1;try{await call('pick',{code,idx:[...dsel]});dsel=new Set();showToast('🎴 Peças reveladas!')}catch(e){showToast(e.message,'error')}pend=0;if(R)paint()}
+async function confirmDeal(){if(dsel.size!==14||pend)return;pend=1;try{await call('pick',{code,idx:[...dsel]});dsel=new Set();if(isSrvAuth&&hr&&hr.sync)await hr.sync();showToast('🎴 Peças reveladas!')}catch(e){showToast(e.message,'error')}pend=0;if(R)paint()}
 function snapStart(){snap=JSON.stringify({me:G.me,table:G.table});startRack=new Set(G.me.map(t=>t.id));sel.clear()}
 function restore(){const o=JSON.parse(snap);G.me=o.me;G.table=o.table;sel.clear()}
 function undo(){if(busy())return;lm='';restore();render()}
@@ -866,6 +981,7 @@ async function endTurn(){
       showToast(`✅ Jogada enviada (${playedCnt} peça${playedCnt>1?'s':''})!`);
     }
   }catch(e){msg(e.message);showToast(e.message,'error')}
+  if(isSrvAuth&&hr&&hr.sync)await hr.sync();
   pend=0;if(R)paint();
 }
 

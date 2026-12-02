@@ -1,0 +1,449 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Rummikub - Administração</title>
+<style>
+*{margin:0;padding:0;box-sizing:border-box;font-family:'Segoe UI',Tahoma,Geneva,Verdana,sans-serif}
+:root{
+--bg1:#1a2f3a;--bg2:#0d1f26;--glass:rgba(255,255,255,0.05);--border:rgba(255,255,255,0.1);
+--cream:#f2e9d0;--gold:#ffd93d;--sand:#d4a373;--muted:#8aaab5;--text:#d4e3e8;
+padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)
+}
+body{background:linear-gradient(135deg,var(--bg1),var(--bg2));min-height:100vh;padding:20px;color:var(--text);display:flex;justify-content:center;align-items:flex-start}
+.container{width:100%;max-width:920px;background:var(--glass);backdrop-filter:blur(12px);-webkit-backdrop-filter:blur(12px);border-radius:24px;padding:26px;border:1px solid var(--border);box-shadow:0 20px 50px rgba(0,0,0,0.4)}
+h1{font-size:1.9rem;font-weight:800;color:var(--cream);letter-spacing:.5px}
+.header{display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:12px;margin-bottom:18px}
+.back-btn{display:inline-flex;align-items:center;gap:6px;padding:7px 15px;border-radius:20px;font-size:.85rem;font-weight:600;cursor:pointer;transition:all .2s;text-decoration:none;background:rgba(255,255,255,0.08);color:var(--muted);border:none}
+.back-btn:hover{background:rgba(255,255,255,0.18);color:var(--cream)}
+.sync-status{background:rgba(0,0,0,0.3);padding:5px 12px;border-radius:14px;color:var(--muted);font-size:.75rem;display:inline-flex;align-items:center;gap:6px}
+.sync-dot{width:7px;height:7px;border-radius:50%;background:#5a8f6c;animation:pulseDot 2s ease-in-out infinite}
+@keyframes pulseDot{0%,100%{opacity:1}50%{opacity:.3}}
+.card{background:rgba(0,0,0,0.25);border-radius:16px;padding:20px;margin-bottom:16px;border:1px solid rgba(255,255,255,0.06)}
+.card h3{color:#d8d2b0;font-size:1.15rem;margin-bottom:12px;padding-left:12px;border-left:4px solid var(--sand);display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.form-group{margin-bottom:14px;text-align:left}
+.form-group label{display:block;color:var(--text);font-size:.85rem;font-weight:600;margin-bottom:5px}
+input{width:100%;padding:11px 14px;border-radius:10px;border:1.5px solid #3d6b7a;background:#0d1f26;color:var(--cream);font-size:.95rem;outline:none;transition:border-color .2s}
+input:focus{border-color:var(--sand)}
+input::placeholder{color:#6a8a95}
+.btn{padding:11px 20px;border:none;border-radius:12px;font-weight:700;cursor:pointer;transition:all .2s;font-size:.92rem;display:inline-flex;align-items:center;justify-content:center;gap:8px;box-shadow:0 4px 12px rgba(0,0,0,0.22);text-decoration:none}
+.btn:hover{transform:translateY(-2px);opacity:.95}
+.btn:active{transform:scale(.97)}
+.btn-gold{background:var(--sand);color:#1a2f3a}
+.btn-green{background:#5a8f6c;color:#fff}
+.btn-blue{background:#3d6b7a;color:#f2f0e0}
+.btn-dark{background:rgba(255,255,255,0.08);color:var(--cream);border:1px solid rgba(255,255,255,0.08)}
+.btn-danger{background:#dc3545;color:#fff}
+.btn-warn{background:#ffc107;color:#1a2f3a}
+.btn-sm{padding:7px 13px;font-size:.82rem;border-radius:9px}
+.bar{display:flex;flex-wrap:wrap;gap:8px;margin-top:12px;align-items:center}
+.info-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px}
+.info-item{background:rgba(255,255,255,0.05);padding:11px 14px;border-radius:10px}
+.info-item .label{color:var(--muted);font-size:.7rem;text-transform:uppercase;letter-spacing:.5px}
+.info-item .value{font-size:1.2rem;font-weight:700;color:var(--cream);margin-top:2px}
+.ri{background:rgba(0,0,0,0.28);border:1px solid rgba(255,255,255,0.08);border-radius:14px;padding:14px 16px;margin-top:10px;display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap}
+.code-badge{display:inline-block;background:var(--sand);color:#1a2f3a;padding:3px 12px;border-radius:14px;font-weight:800;font-family:monospace;font-size:.95rem;letter-spacing:1px}
+.status-pill{display:inline-block;padding:3px 10px;border-radius:12px;font-size:.75rem;font-weight:700;background:rgba(255,255,255,0.08);color:var(--cream)}
+.status-pill.lobby{background:rgba(255,193,7,0.18);color:#ffd93d}
+.status-pill.dealing{background:rgba(77,150,255,0.18);color:#7db3ff}
+.status-pill.playing{background:rgba(90,143,108,0.25);color:#7ee09b}
+.status-pill.ended{background:rgba(220,53,69,0.2);color:#ff8a8a}
+.err-text{color:#ff7b7b;font-size:.88rem;margin-top:8px;font-weight:600;min-height:18px}
+.log-area{background:rgba(0,0,0,0.32);border-radius:10px;padding:10px 12px;max-height:170px;overflow-y:auto;font-family:'Courier New',monospace;font-size:.8rem;color:var(--muted)}
+.log-entry{padding:3px 0;border-bottom:1px solid rgba(255,255,255,0.04)}
+.log-entry .ok{color:#7ee09b}
+.log-entry .err{color:#ff7b7b}
+.toast{position:fixed;bottom:22px;left:50%;transform:translateX(-50%);background:#5a8f6c;color:#fff;padding:12px 24px;border-radius:28px;font-weight:700;box-shadow:0 10px 28px rgba(0,0,0,0.4);display:none;z-index:3000;max-width:92%;text-align:center}
+.toast.error{background:#dc3545}
+.modal-overlay{position:fixed;inset:0;background:rgba(10,20,26,0.84);backdrop-filter:blur(10px);display:none;justify-content:center;align-items:center;z-index:4000;padding:16px}
+.modal-overlay.active{display:flex}
+.modal-box{background:linear-gradient(145deg,#1a2f3a,#0d1f26);border-radius:22px;padding:28px;max-width:440px;width:100%;border:2px solid rgba(212,163,115,0.28);box-shadow:0 24px 70px rgba(0,0,0,0.6);text-align:center}
+[hidden]{display:none!important}
+@media (max-width:520px){.container{padding:16px}}
+</style>
+</head>
+<body>
+
+<div class="container">
+  <div class="header">
+    <a href="index.html" class="back-btn" onclick="exitAdmin()">← Voltar ao Hub</a>
+    <div class="sync-status"><span class="sync-dot"></span><span>sincronizado</span></div>
+  </div>
+  <h1 style="margin-bottom:6px">⚙️ Administração do Rummikub</h1>
+  <p style="color:#ff8a8a;font-size:.86rem;font-weight:600;margin-bottom:18px">⚠️ Gerenciamento e manutenção do nó exclusivo do Rummikub — operações irreversíveis.</p>
+  <div id="offlineBanner" class="card" style="background:rgba(255,193,7,0.1);border-color:rgba(255,193,7,0.35);padding:12px 16px;font-size:.86rem" hidden>
+    💡 <strong>Modo offline (mesmo navegador):</strong> sem conexão com o Firebase, gerencia apenas o armazenamento deste navegador. Com internet e as regras do nó <code style="color:var(--cream)">/rummikub</code> publicadas no Firebase, administra os dados ao vivo diretamente pelo arquivo local.
+  </div>
+
+  <div id="admin-auth" class="card" style="max-width:460px;margin:0 auto">
+    <h3 id="adminAuthTitle">🔐 Acesso Administrativo</h3>
+    <p id="adminAuthHint" style="color:var(--muted);font-size:.82rem;margin-bottom:12px;line-height:1.45" hidden></p>
+    <div class="form-group">
+      <label for="apin" id="apinLbl">Senha de acesso</label>
+      <input id="apin" type="password" placeholder="Digite sua senha" onkeydown="if(event.key==='Enter')authAdmin()">
+    </div>
+    <div class="form-group" id="apin2Wrap" hidden>
+      <label for="apin2">Confirme a senha (mínimo 6 caracteres)</label>
+      <input id="apin2" type="password" placeholder="Repita a senha escolhida" onkeydown="if(event.key==='Enter')authAdmin()">
+    </div>
+    <div class="bar">
+      <button id="adminAuthBtn" class="btn btn-gold" onclick="authAdmin()">Entrar</button>
+      <a href="index.html" class="btn btn-dark">Cancelar</a>
+    </div>
+    <div id="amsg" class="err-text"></div>
+  </div>
+
+  <div id="admin-panel" hidden>
+    <div class="card">
+      <h3>📊 Estatísticas do Rummikub</h3>
+      <div class="info-grid" id="astats"></div>
+    </div>
+
+    <div class="card">
+      <h3>💾 Backup e Integridade de Dados</h3>
+      <div class="bar" style="margin-top:0">
+        <button class="btn btn-green" onclick="exportBackup()">📥 Exportar Backup Completo</button>
+        <button class="btn btn-blue" onclick="$('backupFile').click()">📤 Importar &amp; Validar Backup</button>
+        <button class="btn btn-dark" onclick="autoBackupLocal(true)">🛡️ Gerar Auto-Backup Rápido</button>
+        <button class="btn btn-dark" onclick="restoreLocalBackup()">↺ Restaurar Cache Local</button>
+      </div>
+      <input id="backupFile" type="file" accept="application/json,.json" hidden onchange="importBackupFile(this)">
+      <p style="color:var(--muted);font-size:.8rem;margin-top:10px">🛡️ Antes de limpar todos os dados do Rummikub, um auto-backup é salvo no navegador automaticamente.</p>
+    </div>
+
+    <div class="card">
+      <h3>🧹 Limpeza Seletiva (RUMMIKUB)</h3>
+      <div class="bar" style="margin-top:0">
+        <button class="btn btn-warn" onclick="clearEndedRooms()">🧹 Limpar Mesas Finalizadas</button>
+        <button class="btn btn-danger" onclick="clearAllRummikub()">🗑️ Limpar Todos os Dados do Rummikub</button>
+      </div>
+      <p style="color:var(--muted);font-size:.82rem;margin-top:10px">🛡️ <strong>Isolamento garantido:</strong> atua exclusivamente no nó <code id="rootLabel">rummikub</code>. Os dados de Bingo, Bingo Alfabético e STOP permanecem intactos.</p>
+    </div>
+
+    <div class="card">
+      <h3>📋 Mesas em Aberto</h3>
+      <div id="al"></div>
+    </div>
+
+    <div class="card">
+      <h3>📜 Log de Atividades</h3>
+      <div id="logArea" class="log-area"><div class="log-entry">Aguardando ações...</div></div>
+    </div>
+  </div>
+</div>
+
+<div id="toast" class="toast"></div>
+
+<div id="modalConfirm" class="modal-overlay">
+  <div class="modal-box">
+    <div id="mcIcon" style="font-size:3rem;margin-bottom:10px">⚠️</div>
+    <h2 id="mcTitle" style="color:var(--cream);margin-bottom:10px">Confirmar</h2>
+    <p id="mcText" style="color:var(--text);margin-bottom:20px;line-height:1.5"></p>
+    <div class="bar" style="justify-content:center">
+      <button class="btn btn-dark" onclick="closeConfirm()">Cancelar</button>
+      <button id="mcOk" class="btn btn-danger">Confirmar</button>
+    </div>
+  </div>
+</div>
+
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-auth-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-database-compat.js"></script>
+<script>
+const $=id=>document.getElementById(id),escHtml=s=>String(s||'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const FIREBASE_CONFIG={apiKey:"AIzaSyA9eapu_h3mbN35TOVc2kbv86J7OFLRk4k",authDomain:"meu-super-jogo-stop.firebaseapp.com",databaseURL:"https://meu-super-jogo-stop-default-rtdb.firebaseio.com",projectId:"meu-super-jogo-stop",storageBucket:"meu-super-jogo-stop.firebasestorage.app",messagingSenderId:"958593186721",appId:"1:958593186721:web:29fd0897255ccb8e44a9e0",measurementId:"G-WGRJWRVBEN"};
+let db,auth,isFirebaseDirect=false,isBrowserLocal=false,isServerMode=false,isSrvAuth=false,rootNode='rummikub',adminSession=false;const rp=p=>rootNode?`${rootNode}/${p}`:p;const activeSubs=new Map();
+const syncBC=typeof BroadcastChannel!=='undefined'?new BroadcastChannel('rummikub_local_sync'):null;
+const notifySync=()=>{if(syncBC)try{syncBC.postMessage(Date.now())}catch(e){}};
+const setSyncLbl=t=>{document.querySelectorAll('.sync-status span:last-child').forEach(el=>el.textContent=t)};
+const bKey=()=>'rk_offline_db_'+(rootNode||'rummikub');
+const bRead=()=>{try{const o=JSON.parse(localStorage.getItem(bKey())||'null');if(o&&typeof o==='object')return{rooms:o.rooms||{},hands:o.hands||{},secret:o.secret||{},ranking:o.ranking||{},meta:o.meta||{},claims:o.claims||{}}}catch(e){}return{rooms:{},hands:{},secret:{},ranking:{},meta:{},claims:{}}};
+const bWrite=st=>{localStorage.setItem(bKey(),JSON.stringify(st));notifySync()};
+const bGetPath=(st,p)=>{const parts=String(p||'').split('/').filter(Boolean),rn=rootNode?rootNode.split('/').filter(Boolean):[];const rem=parts.slice(rn.length);if(!rem.length)return st;let cur=st;for(const k of rem){if(cur==null||typeof cur!=='object'||!(k in cur))return null;cur=cur[k]}return JSON.parse(JSON.stringify(cur))};
+const bCanRead=(p,uid)=>{const st=bRead(),cl=st.claims[uid]||{},parts=String(p||'').split('/').filter(Boolean),rn=rootNode?rootNode.split('/').filter(Boolean):[],rem=parts.slice(rn.length);if(rem[0]==='rooms')return rem.length===1?cl.prof===true:true;if(rem[0]==='ranking'||rem[0]==='meta')return true;if(rem[0]==='hands')return rem.length===2?cl.prof===true:(rem.length>=3&&(cl.prof===true||uid===rem[2]));return false};
+const sha256Hex=s=>{
+  const b=new TextEncoder().encode(String(s||'')),l=b.length*8,w=[];
+  for(let i=0;i<b.length;i++)w[i>>2]|=b[i]<<(24-(i&3)*8);
+  w[b.length>>2]|=0x80<<(24-(b.length&3)*8);
+  w[(((b.length+8)>>6)<<4)+15]=l;
+  const K=[0x428a2f98,0x71374491,0xb5c0fbcf,0xe9b5dba5,0x3956c25b,0x59f111f1,0x923f82a4,0xab1c5ed5,0xd807aa98,0x12835b01,0x243185be,0x550c7dc3,0x72be5d74,0x80deb1fe,0x9bdc06a7,0xc19bf174,0xe49b69c1,0xefbe4786,0x0fc19dc6,0x240ca1cc,0x2de92c6f,0x4a7484aa,0x5cb0a9dc,0x76f988da,0x983e5152,0xa831c66d,0xb00327c8,0xbf597fc7,0xc6e00bf3,0xd5a79147,0x06ca6351,0x14292967,0x27b70a85,0x2e1b2138,0x4d2c6dfc,0x53380d13,0x650a7354,0x766a0abb,0x81c2c92e,0x92722c85,0xa2bfe8a1,0xa81a664b,0xc24b8b70,0xc76c51a3,0xd192e819,0xd6990624,0xf40e3585,0x106aa070,0x19a4c116,0x1e376c08,0x2748774c,0x34b0bcb5,0x391c0cb3,0x4ed8aa4a,0x5b9cca4f,0x682e6ff3,0x748f82ee,0x78a5636f,0x84c87814,0x8cc70208,0x90befffa,0xa4506ceb,0xbef9a3f7,0xc67178f2];
+  let H=[0x6a09e667,0xbb67ae85,0x3c6ef372,0xa54ff53a,0x510e527f,0x9b05688c,0x1f83d9ab,0x5be0cd19];
+  const ro=(x,n)=>(x>>>n)|(x<<(32-n));
+  for(let i=0;i<w.length;i+=16){
+    const W=new Array(64);for(let t=0;t<16;t++)W[t]=w[i+t]|0;
+    for(let t=16;t<64;t++){const s0=ro(W[t-15],7)^ro(W[t-15],18)^(W[t-15]>>>3),s1=ro(W[t-2],17)^ro(W[t-2],19)^(W[t-2]>>>10);W[t]=(W[t-16]+s0+W[t-7]+s1)|0}
+    let[a,b0,c,d,e,f,g,h]=H;
+    for(let t=0;t<64;t++){const S1=ro(e,6)^ro(e,11)^ro(e,25),ch=(e&f)^((~e)&g),t1=(h+S1+ch+K[t]+W[t])|0,S0=ro(a,2)^ro(a,13)^ro(a,22),mj=(a&b0)^(a&c)^(b0&c),t2=(S0+mj)|0;h=g;g=f;f=e;e=(d+t1)|0;d=c;c=b0;b0=a;a=(t1+t2)|0}
+    H=[(H[0]+a)|0,(H[1]+b0)|0,(H[2]+c)|0,(H[3]+d)|0,(H[4]+e)|0,(H[5]+f)|0,(H[6]+g)|0,(H[7]+h)|0];
+  }
+  return H.map(x=>(x>>>0).toString(16).padStart(8,'0')).join('');
+};
+const randHex=(n=16)=>{const u=new Uint8Array(n);if(typeof crypto!=='undefined'&&crypto.getRandomValues)crypto.getRandomValues(u);else for(let i=0;i<n;i++)u[i]=Math.floor(Math.random()*256);return Array.from(u,b=>b.toString(16).padStart(2,'0')).join('')};
+const stretchHash=(salt,pin)=>{let h=sha256Hex(salt+':'+pin);for(let i=0;i<800;i++)h=sha256Hex(h+':'+salt);return h};
+const isWeakPin=p=>{const s=String(p||'').trim();if(s.length<6)return'A senha deve ter pelo menos 6 caracteres.';if(/^(.)\1+$/.test(s))return'Escolha uma senha menos óbvia (não repita o mesmo caractere).';if(['123456','654321','12345678','87654321','01012000','01012020','01012025','01012026','abcdef','qwerty','senha123','admin123'].includes(s.toLowerCase()))return'Escolha uma senha mais segura.';return''};
+let authFailCount=0,authLockUntil=0;
+const fbErr=e=>{const m=String((e&&e.message)||e||'Erro no Firebase');if((e&&e.code==='PERMISSION_DENIED')||/permission_denied/i.test(m))return new Error('Permissão negada no Firebase (/rummikub). Publique o bloco "rummikub" de database.rules.json nas Regras do Realtime Database.');return e instanceof Error?e:new Error(m)};
+function bExec(action,d,uid){
+  const st=bRead(),tok=st.claims[uid]||{},C=c=>String(c||'').toUpperCase().slice(0,4),bad=m=>{throw new Error(m)};
+  if(action==='prof'){
+    if(Date.now()<authLockUntil){const s=Math.ceil((authLockUntil-Date.now())/1000);bad(`Muitas tentativas incorretas. Aguarde ${s}s.`)}
+    const pin=String(d.pin||'').trim();if(!pin)bad('Digite a senha administrativa');
+    st.meta=st.meta||{};
+    if(!st.meta.adminAuth){
+      const wk=isWeakPin(pin);if(wk)bad(wk);
+      if(String(d.pin2||'')!==pin)bad('As duas senhas não conferem');
+      const salt=randHex(16);st.meta.adminAuth={salt,hash:stretchHash(salt,pin),createdAt:Date.now()};
+    }else{
+      const rec=st.meta.adminAuth;
+      if(stretchHash(rec.salt,pin)!==rec.hash){authFailCount++;if(authFailCount>=5){authLockUntil=Date.now()+30000;authFailCount=0}bad('Senha administrativa incorreta')}
+    }
+    authFailCount=0;st.claims[uid]={...tok,prof:true};bWrite(st);return{ok:1};
+  }
+  if(!tok.prof)bad('Sem permissão');
+  if(action==='close'){const c=C(d.code);delete st.rooms[c];delete st.hands[c];delete st.secret[c];bWrite(st);return{ok:1}}
+  if(action==='closeEnded'){let closed=0;Object.keys(st.rooms).forEach(c=>{if(st.rooms[c]&&st.rooms[c].status==='ended'){delete st.rooms[c];delete st.hands[c];delete st.secret[c];closed++}});bWrite(st);return{ok:1,closed}}
+  if(action==='exportBackup'){return{ok:1,backup:{exportedAt:new Date().toISOString(),rootNode:rootNode||'rummikub',rooms:st.rooms||{},hands:st.hands||{},secret:st.secret||{},ranking:st.ranking||{}}}}
+  if(action==='importBackup'){
+    const data=d.backup,isPO=x=>x===null||x===undefined||(typeof x==='object'&&!Array.isArray(x));
+    if(!data||typeof data!=='object'||Array.isArray(data)||!isPO(data.rooms)||!isPO(data.hands)||!isPO(data.secret)||!isPO(data.ranking))bad('Estrutura de backup inválida');
+    st.rooms=data.rooms||{};st.hands=data.hands||{};st.secret=data.secret||{};st.ranking=data.ranking||{};bWrite(st);
+    return{ok:1,restoredRooms:Object.keys(st.rooms).length};
+  }
+  if(action==='clearAll'){const cleared=Object.keys(st.rooms||{}).length;st.rooms={};st.hands={};st.secret={};st.ranking={};bWrite(st);return{ok:1,cleared}}
+  bad('Ação inválida');
+}
+async function fbExec(action,d){
+  const C=c=>String(c||'').toUpperCase().slice(0,4),bad=m=>{throw new Error(m)};
+  try{
+    if(action==='prof'){
+      if(Date.now()<authLockUntil){const s=Math.ceil((authLockUntil-Date.now())/1000);bad(`Muitas tentativas incorretas. Aguarde ${s}s.`)}
+      const pin=String(d.pin||'').trim();if(!pin)bad('Digite a senha administrativa');
+      const authRef=db.ref(rp('meta/adminAuth'));
+      let rec=(await authRef.once('value')).val();
+      if(!rec){
+        const wk=isWeakPin(pin);if(wk)bad(wk);
+        if(String(d.pin2||'')!==pin)bad('As duas senhas não conferem');
+        const salt=randHex(16),entry={salt,hash:stretchHash(salt,pin),createdAt:Date.now()};
+        const tx=await authRef.transaction(cur=>cur?undefined:entry);
+        if(!tx.committed)bad('Senha já configurada; digite a senha cadastrada.');
+        rec=tx.snapshot.val();
+      }else{
+        if(stretchHash(rec.salt,pin)!==rec.hash){authFailCount++;if(authFailCount>=5){authLockUntil=Date.now()+30000;authFailCount=0}bad('Senha administrativa incorreta')}
+      }
+      authFailCount=0;adminSession=true;return{ok:1};
+    }
+    if(!adminSession)bad('Sem permissão');
+    if(action==='close'){const c=C(d.code);await db.ref(rootNode).update({['rooms/'+c]:null,['hands/'+c]:null,['secret/'+c]:null});return{ok:1}}
+    if(action==='closeEnded'){
+      const rooms=((await db.ref(rp('rooms')).once('value')).val())||{};const up={};
+      Object.entries(rooms).forEach(([c,r])=>{if(r&&r.status==='ended'){up['rooms/'+c]=null;up['hands/'+c]=null;up['secret/'+c]=null}});
+      if(Object.keys(up).length)await db.ref(rootNode).update(up);
+      return{ok:1,closed:Object.keys(up).length/3};
+    }
+    if(action==='exportBackup'){
+      const [rooms,hands,secret,ranking]=await Promise.all(['rooms','hands','secret','ranking'].map(p=>db.ref(rp(p)).once('value').then(s=>s.val())));
+      return{ok:1,backup:{exportedAt:new Date().toISOString(),rootNode:rootNode||'rummikub',rooms:rooms||{},hands:hands||{},secret:secret||{},ranking:ranking||{}}};
+    }
+    if(action==='importBackup'){
+      const data=d.backup,isPO=x=>x===null||x===undefined||(typeof x==='object'&&!Array.isArray(x));
+      if(!data||typeof data!=='object'||Array.isArray(data)||!isPO(data.rooms)||!isPO(data.hands)||!isPO(data.secret)||!isPO(data.ranking))bad('Estrutura de backup inválida');
+      const rooms=data.rooms||{},hands=data.hands||{},secret=data.secret||{},ranking=data.ranking||{};
+      await db.ref(rootNode).update({rooms:Object.keys(rooms).length?rooms:null,hands:Object.keys(hands).length?hands:null,secret:Object.keys(secret).length?secret:null,ranking:Object.keys(ranking).length?ranking:null});
+      return{ok:1,restoredRooms:Object.keys(rooms).length};
+    }
+    if(action==='clearAll'){
+      const rooms=((await db.ref(rp('rooms')).once('value')).val())||{};
+      const cleared=Object.keys(rooms).length;
+      await db.ref(rootNode).update({rooms:null,hands:null,secret:null,ranking:null});
+      return{ok:1,cleared};
+    }
+    bad('Ação inválida');
+  }catch(e){throw fbErr(e)}
+}
+async function apiExec(action,d){
+  const tok=auth&&auth.currentUser?await auth.currentUser.getIdToken():'';
+  const r=await fetch('/api/game',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({...(d||{}),action,token:tok})});
+  const j=await r.json().catch(()=>({}));
+  if(!r.ok||!j.ok)throw new Error(j.error||'Erro no servidor');
+  if(j.token&&auth&&auth._isSrv)auth._tok=j.token;
+  return j;
+}
+function makeLocalServerDb(token){
+  return{
+    ref(p){
+      const norm=String(p||'').replace(/^\/+|\/+$/g,'');
+      return{
+        on(ev,cb,errCb){
+          if(ev!=='value')return;
+          this.off();
+          if(typeof EventSource!=='undefined'){
+            const es=new EventSource(`/api/local/stream?path=${encodeURIComponent(norm)}&token=${encodeURIComponent(token)}`);
+            es.onmessage=e=>{try{const v=JSON.parse(e.data);cb({val:()=>v})}catch(err){}};
+            es.onerror=()=>{if(es.readyState===EventSource.CLOSED&&errCb)errCb(new Error('Conexão encerrada'))};
+            activeSubs.set(norm,()=>es.close());
+          }else{
+            let closed=false,last='__init__';
+            const pull=async()=>{if(closed)return;try{const r=await fetch(`/api/local/rtdb?path=${encodeURIComponent(norm)}&token=${encodeURIComponent(token)}`);const j=await r.json();if(!r.ok)throw new Error(j.error||'Sem permissão');const s=JSON.stringify(j.val);if(s!==last){last=s;cb({val:()=>j.val})}}catch(e){if(errCb)errCb(e)}};
+            pull();const tm=setInterval(pull,1200);
+            activeSubs.set(norm,()=>{closed=true;clearInterval(tm)});
+          }
+        },
+        off(){const stop=activeSubs.get(norm);if(stop){stop();activeSubs.delete(norm)}},
+        async once(){
+          const r=await fetch(`/api/local/rtdb?path=${encodeURIComponent(norm)}&token=${encodeURIComponent(token)}`);
+          const j=await r.json();if(!r.ok)throw new Error(j.error||'Sem permissão');
+          return{val:()=>j.val};
+        }
+      };
+    }
+  };
+}
+let _readyP=null;
+async function initApp(){
+  let storedUid='';try{storedUid=sessionStorage.getItem('rk_uid')||''}catch(e){}
+  const host=(location.hostname||'').toLowerCase();
+  if(location.protocol!=='file:'&&!host.endsWith('.github.io')){
+    try{
+      const cfgRes=await fetch('/api/config',{cache:'no-store'});
+      if(cfgRes.ok&&(cfgRes.headers.get('content-type')||'').includes('application/json')){
+        const cfg=await cfgRes.json();
+        if(cfg&&cfg.serverGame){
+          rootNode=String(cfg.rootNode??'rummikub').replace(/^\/+|\/+$/g,'');
+          if(cfg.mode==='firebase'){
+            const fbCfg=cfg.config||FIREBASE_CONFIG;
+            if(!fbCfg||!fbCfg.databaseURL)throw new Error('Configuração do Firebase ausente');
+            if(!firebase.apps.length)firebase.initializeApp(fbCfg);
+            db=firebase.database();
+            let uid='';
+            try{
+              const fa=firebase.auth();
+              try{if(fa.setPersistence&&firebase.auth.Auth&&firebase.auth.Auth.Persistence)await fa.setPersistence(firebase.auth.Auth.Persistence.SESSION)}catch(e){}
+              let cred={user:fa.currentUser};
+              if(!cred.user)cred=await fa.signInAnonymously();
+              if(cred&&cred.user&&cred.user.uid){uid=cred.user.uid;auth=fa;isSrvAuth=false}
+            }catch(e){}
+            if(!uid){
+              const sr=await fetch('/api/game',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({action:'session',uid:storedUid})});
+              const sj=await sr.json().catch(()=>({}));
+              if(!sr.ok||!sj.ok||!sj.token){const fe=new Error((sj&&sj.error)||'Falha ao iniciar sessão segura no servidor');fe._fatalAuth=true;throw fe}
+              uid=sj.uid;isSrvAuth=true;
+              auth={_isSrv:true,_tok:sj.token,currentUser:{uid,async getIdToken(){return auth._tok}}};
+            }
+            try{sessionStorage.setItem('rk_uid',uid)}catch(e){}
+            isServerMode=true;isFirebaseDirect=false;isBrowserLocal=false;
+            setSyncLbl('servidor seguro');
+            return{mode:'server-firebase',rootNode};
+          }
+          if(cfg.mode==='local'){
+            const ar=await fetch('/api/local/auth',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({uid:storedUid})});
+            const aj=await ar.json();if(!ar.ok||!aj.token)throw new Error(aj.error||'Erro na autenticação local');
+            try{sessionStorage.setItem('rk_uid',aj.uid)}catch(e){}
+            isSrvAuth=false;
+            auth={currentUser:{uid:aj.uid,async getIdToken(){return aj.token}},async signInAnonymously(){return{user:this.currentUser}}};
+            db=makeLocalServerDb(aj.token);
+            isServerMode=true;isFirebaseDirect=false;isBrowserLocal=false;
+            setSyncLbl('servidor local');
+            return{mode:'server-local',rootNode};
+          }
+        }
+      }
+    }catch(e){
+      if(e&&e._fatalAuth)throw e;
+      if(/Anônimo|autenticar|Firebase/i.test(String(e&&e.message)))throw e;
+    }
+  }
+  if(typeof firebase!=='undefined'&&FIREBASE_CONFIG&&FIREBASE_CONFIG.databaseURL){
+    if(!firebase.apps.length)firebase.initializeApp(FIREBASE_CONFIG);
+    db=firebase.database();
+    let uid=storedUid||('adm_'+Math.random().toString(16).slice(2,10)+Date.now().toString(16).slice(-4));
+    try{const res=await firebase.auth().signInAnonymously();if(res&&res.user&&res.user.uid)uid=res.user.uid}catch(e){}
+    try{sessionStorage.setItem('rk_uid',uid)}catch(e){}
+    auth={currentUser:{uid,async getIdToken(){return uid}},async signInAnonymously(){return{user:this.currentUser}}};
+    isServerMode=false;isFirebaseDirect=true;isBrowserLocal=false;setSyncLbl('Firebase online');
+    return{mode:'firebase',rootNode};
+  }
+  isServerMode=false;isFirebaseDirect=false;isBrowserLocal=true;setSyncLbl('offline (mesmo navegador)');
+  if($('offlineBanner'))$('offlineBanner').hidden=false;
+  const uid=storedUid||('anon_'+Math.random().toString(16).slice(2,10)+Date.now().toString(16).slice(-4));
+  try{sessionStorage.setItem('rk_uid',uid)}catch(e){}
+  auth={currentUser:{uid,async getIdToken(){return uid}},async signInAnonymously(){return{user:this.currentUser}}};
+  db={ref(p){const norm=String(p||'').replace(/^\/+|\/+$/g,'');return{on(ev,cb,errCb){if(ev!=='value')return;this.off();let closed=false,last='__init__';const pull=()=>{if(closed)return;if(!bCanRead(norm,uid)){this.off();if(errCb)errCb(new Error('Sem permissão'));return}const val=bGetPath(bRead(),norm),s=JSON.stringify(val);if(s!==last){last=s;cb({val:()=>val})}};pull();const tm=setInterval(pull,1000);const onS=e=>{if(!e.key||e.key===bKey())pull()};const onB=()=>pull();window.addEventListener('storage',onS);if(syncBC)syncBC.addEventListener('message',onB);activeSubs.set(norm,()=>{closed=true;clearInterval(tm);window.removeEventListener('storage',onS);if(syncBC)syncBC.removeEventListener('message',onB)})},off(){const stop=activeSubs.get(norm);if(stop){stop();activeSubs.delete(norm)}},async once(){if(!bCanRead(norm,uid))throw new Error('Sem permissão');return{val:()=>bGetPath(bRead(),norm)}}}}};
+  return{mode:'browser',rootNode};
+}
+function ensureReady(){if(!_readyP)_readyP=initApp().catch(e=>{_readyP=null;throw e});return _readyP}
+function showToast(txt,type='ok'){const t=$('toast');t.textContent=txt;t.className='toast'+(type==='error'?' error':'');t.style.display='block';clearTimeout(t._tm);t._tm=setTimeout(()=>t.style.display='none',4000)}
+let confirmCb=null;
+function openConfirm(icon,title,text,btnLabel,cb){$('mcIcon').textContent=icon;$('mcTitle').textContent=title;$('mcText').textContent=text;$('mcOk').textContent=btnLabel;confirmCb=cb;$('modalConfirm').classList.add('active')}
+function closeConfirm(){$('modalConfirm').classList.remove('active');confirmCb=null}
+$('mcOk').onclick=()=>{const fn=confirmCb;closeConfirm();if(fn)fn()};
+async function call(action,d){
+  await ensureReady();
+  if(isServerMode)return apiExec(action,d);
+  if(isFirebaseDirect)return fbExec(action,d);
+  return bExec(action,d,auth.currentUser.uid);
+}
+
+const logs=[];
+function addLog(msg,type='ok'){const time=new Date().toLocaleTimeString('pt-BR');logs.push({time,msg,type});if(logs.length>40)logs.shift();$('logArea').innerHTML=logs.slice().reverse().map(l=>`<div class="log-entry"><span>[${l.time}]</span> <span class="${l.type}">${escHtml(l.msg)}</span></div>`).join('')}
+let adminSetupMode=false;
+async function initAdminAuth(){
+  try{
+    await ensureReady();
+    let hasAuth=false;
+    if(isServerMode){const st=await call('authStatus',{role:'admin'});hasAuth=Boolean(st&&st.configured)}
+    else if(isFirebaseDirect){hasAuth=Boolean((await db.ref(rp('meta/adminAuth')).once('value')).val())}
+    else{hasAuth=Boolean((bRead().meta||{}).adminAuth)}
+    adminSetupMode=!hasAuth;
+    if($('adminAuthTitle'))$('adminAuthTitle').textContent=adminSetupMode?'🔐 Configurar Senha Admin (1º Acesso)':'🔐 Acesso Administrativo';
+    if($('adminAuthHint')){$('adminAuthHint').hidden=!adminSetupMode;$('adminAuthHint').textContent='Crie uma senha própria (mín. 6 caracteres) para o Admin Local. Ela será salva em hash criptografado.'}
+    if($('apinLbl'))$('apinLbl').textContent=adminSetupMode?'Crie sua senha':'Senha de acesso';
+    if($('apin'))$('apin').placeholder=adminSetupMode?'Mínimo 6 caracteres':'Digite sua senha';
+    if($('apin2Wrap'))$('apin2Wrap').hidden=!adminSetupMode;
+    if($('adminAuthBtn'))$('adminAuthBtn').textContent=adminSetupMode?'Definir Senha e Entrar':'Entrar';
+  }catch(e){if($('amsg')&&e&&e.message)$('amsg').textContent=e.message}
+}
+async function authAdmin(){
+  const pin=$('apin').value,pin2=$('apin2')?$('apin2').value:'';
+  if(!pin){$('amsg').textContent='Digite a senha de acesso';return}
+  $('amsg').textContent='';
+  try{
+    await call('prof',{role:'admin',pin,pin2});
+    await auth.currentUser.getIdToken(true);
+    $('apin').value='';if($('apin2'))$('apin2').value='';
+    $('admin-auth').hidden=1;$('admin-panel').hidden=0;$('rootLabel').textContent='/'+(rootNode||'rummikub');subAdminRooms();
+    addLog(adminSetupMode?'Senha administrativa configurada':'Acesso administrativo liberado');
+    showToast(adminSetupMode?'🔐 Senha Admin configurada!':'✅ Admin Local liberado!');
+  }catch(e){$('amsg').textContent=e.message;addLog('Falha de login: '+e.message,'err');await initAdminAuth()}
+}
+function subAdminRooms(){
+  db.ref(rp('rooms')).off();
+  db.ref(rp('rooms')).on('value',s=>{
+    const v=s.val()||{},entries=Object.entries(v).sort((a,b)=>(a[1].label||'').localeCompare(b[1].label||'','pt-BR',{numeric:true})||a[0].localeCompare(b[0]));
+    let cLobby=0,cPlay=0,cEnd=0,cPlayers=0;
+    entries.forEach(([,r])=>{cPlayers+=Object.keys(r.players||{}).length;if(r.status==='lobby')cLobby++;else if(r.status==='ended')cEnd++;else cPlay++});
+    $('astats').innerHTML=`<div class="info-item"><div class="label">Total de Mesas</div><div class="value">${entries.length}</div></div><div class="info-item"><div class="label">Em Espera</div><div class="value">${cLobby}</div></div><div class="info-item"><div class="label">Em Andamento</div><div class="value">${cPlay}</div></div><div class="info-item"><div class="label">Finalizadas</div><div class="value">${cEnd}</div></div><div class="info-item"><div class="label">Alunos Sentados</div><div class="value">${cPlayers}</div></div>`;
+    const L=$('al');L.innerHTML=entries.length?'':'<p style="color:var(--muted);font-style:italic;padding:10px 0">Nenhuma mesa registrada neste nó.</p>';
+    const stLbl={lobby:'⏳ Aguardando',dealing:'🎴 Escolhendo peças',playing:'🟢 Jogando',ended:'🔴 Finalizada'};
+    entries.forEach(([c,r])=>{
+      const b=document.createElement('div');b.className='ri';
+      const names=Object.values(r.players||{}).map(p=>escHtml(p.name)).join(', ')||'sem alunos';
+      const winTxt=r.status==='ended'&&r.winner?` · 🏆 ${escHtml(r.winner)}`:'';
+      b.innerHTML=`<div><div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:4px"><span class="code-badge">${c}</span><span class="status-pill ${r.status}">${stLbl[r.status]||r.status}</span><strong style="color:var(--cream)">${escHtml(r.label||'Mesa Rummikub')}</strong></div><div style="font-size:.84rem;color:var(--muted)">👥 ${Object.keys(r.players||{}).length}/${r.size} (${names})${winTxt}</div></div>`;
+      const d=document.createElement('button');d.className='btn btn-sm btn-danger';d.textContent='🗑️ Remover';
+      d.onclick=()=>openConfirm('🗑️','Remover Mesa',`Remover permanentemente a mesa ${c}?`,'Remover',async()=>{try{await call('close',{code:c});addLog('Mesa '+c+' removida');showToast('Mesa '+c+' removida.')}catch(e){addLog(e.message,'err');showToast(e.message,'error')}});
+      b.append(d);L.append(b);
+    });
+  },err=>{const er=fbErr(err);$('al').innerHTML=`<p class="err-text">${escHtml(er.message)}</p>`;addLog(er.message,'err');showToast(er.message,'error')});
+}
+async function autoBackupLocal(notify=false){try{const j=await call('exportBackup',{});localStorage.setItem('rk_autobackup',JSON.stringify(j.backup));addLog(`Auto-backup salvo (${Object.keys(j.backup.rooms||{}).length} mesas)`);if(notify)showToast('🛡️ Auto-backup salvo no navegador!');return j.backup}catch(e){addLog('Erro no auto-backup: '+e.message,'err');if(notify)showToast(e.message,'error');return null}}
+async function exportBackup(){try{const j=await call('exportBackup',{});const blob=new Blob([JSON.stringify(j.backup,null,2)],{type:'application/json'}),url=URL.createObjectURL(blob),a=document.createElement('a');a.href=url;a.download=`backup-rummikub-${new Date().toISOString().slice(0,10)}.json`;document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),4000);addLog(`Backup exportado (${Object.keys(j.backup.rooms||{}).length} mesas)`);showToast('📥 Backup exportado!')}catch(e){addLog(e.message,'err');showToast(e.message,'error')}}
+function importBackupFile(input){const f=input.files&&input.files[0];input.value='';if(!f)return;const reader=new FileReader();reader.onload=async()=>{try{const parsed=JSON.parse(String(reader.result||'{}')),count=Object.keys(parsed.rooms||{}).length;openConfirm('📤','Restaurar Backup',`Deseja importar e sobrescrever o nó do Rummikub com ${count} mesa(s) deste arquivo?`,'Importar Backup',async()=>{try{const j=await call('importBackup',{backup:parsed});addLog(`Backup importado (${j.restoredRooms} mesas)`);showToast(`📤 Backup restaurado (${j.restoredRooms} mesas)!`)}catch(e){addLog(e.message,'err');showToast(e.message,'error')}})}catch(e){addLog('JSON de backup inválido','err');showToast('Arquivo JSON inválido.','error')}};reader.readAsText(f)}
+function restoreLocalBackup(){const raw=localStorage.getItem('rk_autobackup');if(!raw){showToast('Nenhum auto-backup encontrado neste navegador.','error');return}try{const parsed=JSON.parse(raw),count=Object.keys(parsed.rooms||{}).length;openConfirm('↺','Restaurar Cache Local',`Restaurar o último auto-backup salvo em ${parsed.exportedAt||''} (${count} mesa(s))?`,'Restaurar',async()=>{try{const j=await call('importBackup',{backup:parsed});addLog(`Cache local restaurado (${j.restoredRooms} mesas)`);showToast(`↺ ${j.restoredRooms} mesa(s) restaurada(s)!`)}catch(e){addLog(e.message,'err');showToast(e.message,'error')}})}catch(e){showToast('Auto-backup corrompido.','error')}}
+async function clearEndedRooms(){try{const j=await call('closeEnded',{});addLog(`Mesas finalizadas removidas: ${j.closed}`);showToast(j.closed?`${j.closed} mesa(s) finalizada(s) removida(s).`:'Nenhuma mesa finalizada.')}catch(e){addLog(e.message,'err');showToast(e.message,'error')}}
+function clearAllRummikub(){openConfirm('🗑️','Limpar Todo o Rummikub',`Isso removerá TODAS as mesas do nó /${rootNode||'rummikub'}. Bingo e STOP não serão afetados. Continuar?`,'Limpar Tudo',async()=>{await autoBackupLocal(false);try{const j=await call('clearAll',{});addLog(`Limpeza total do Rummikub concluída (${j.cleared} mesas removidas)`);showToast(`🧹 ${j.cleared} mesa(s) do Rummikub removida(s)!`)}catch(e){addLog(e.message,'err');showToast(e.message,'error')}})}
+function exitAdmin(){db.ref(rp('rooms')).off()}
+initAdminAuth().then(()=>$('apin').focus()).catch(()=>{});
+</script>
+</body>
+</html>

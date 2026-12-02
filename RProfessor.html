@@ -1,0 +1,931 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Rummikub - Painel do Professor</title>
+<style>
+*{margin:0;padding:0;box-sizing:border-box;font-family:'Segoe UI',Tahoma,Geneva,Verdana,sans-serif}
+:root{
+--bg1:#1a2f3a;--bg2:#0d1f26;--glass:rgba(255,255,255,0.05);--border:rgba(255,255,255,0.1);
+--cream:#f2e9d0;--gold:#ffd93d;--sand:#d4a373;--muted:#8aaab5;--text:#d4e3e8;
+--felt:#1f4f3c;--felt2:#15382a;--tile:#fbf6e9;
+padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)
+}
+body{background:linear-gradient(135deg,var(--bg1),var(--bg2));min-height:100vh;padding:20px;color:var(--text);display:flex;justify-content:center;align-items:flex-start}
+.container{width:100%;max-width:1100px;background:var(--glass);backdrop-filter:blur(12px);-webkit-backdrop-filter:blur(12px);border-radius:24px;padding:26px;border:1px solid var(--border);box-shadow:0 20px 50px rgba(0,0,0,0.4)}
+h1{font-size:1.9rem;font-weight:800;color:var(--cream);letter-spacing:.5px}
+h1 small{font-size:.9rem;color:var(--muted);font-weight:400}
+.header{display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:12px;margin-bottom:18px}
+.header-left{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+.back-btn,.pill-btn{display:inline-flex;align-items:center;gap:6px;padding:7px 15px;border-radius:20px;font-size:.85rem;font-weight:600;cursor:pointer;transition:all .2s;text-decoration:none}
+.back-btn{background:rgba(255,255,255,0.08);color:var(--muted);border:none}
+.back-btn:hover{background:rgba(255,255,255,0.18);color:var(--cream)}
+.pill-btn{background:rgba(212,163,115,0.15);border:1px solid var(--sand);color:var(--cream)}
+.pill-btn:hover{background:rgba(212,163,115,0.28)}
+.sync-status{background:rgba(0,0,0,0.3);padding:5px 12px;border-radius:14px;color:var(--muted);font-size:.75rem;display:inline-flex;align-items:center;gap:6px}
+.sync-dot{width:7px;height:7px;border-radius:50%;background:#5a8f6c;animation:pulseDot 2s ease-in-out infinite}
+@keyframes pulseDot{0%,100%{opacity:1}50%{opacity:.3}}
+.card{background:rgba(0,0,0,0.25);border-radius:16px;padding:20px;margin-bottom:16px;border:1px solid rgba(255,255,255,0.06)}
+.card h2,.card h3{color:#d8d2b0;font-size:1.15rem;margin-bottom:12px;display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.grid-2{display:grid;grid-template-columns:1fr 1fr;gap:16px}
+@media (max-width:740px){.grid-2{grid-template-columns:1fr}}
+.form-group{margin-bottom:14px;text-align:left}
+.form-group label{display:block;color:var(--text);font-size:.85rem;font-weight:600;margin-bottom:5px}
+input,select{width:100%;padding:11px 14px;border-radius:10px;border:1.5px solid #3d6b7a;background:#0d1f26;color:var(--cream);font-size:.95rem;outline:none;transition:border-color .2s}
+input:focus,select:focus{border-color:var(--sand)}
+input::placeholder{color:#6a8a95}
+.btn{padding:11px 20px;border:none;border-radius:12px;font-weight:700;cursor:pointer;transition:all .2s;font-size:.92rem;display:inline-flex;align-items:center;justify-content:center;gap:8px;box-shadow:0 4px 12px rgba(0,0,0,0.22);text-decoration:none}
+.btn:hover{transform:translateY(-2px);opacity:.95}
+.btn:active{transform:scale(.97)}
+.btn:disabled{opacity:.45;cursor:not-allowed;transform:none}
+.btn-gold{background:var(--sand);color:#1a2f3a}
+.btn-gold:hover{background:#e1b87a}
+.btn-green{background:#5a8f6c;color:#fff}
+.btn-blue{background:#3d6b7a;color:#f2f0e0}
+.btn-dark{background:rgba(255,255,255,0.08);color:var(--cream);border:1px solid rgba(255,255,255,0.08)}
+.btn-danger{background:#dc3545;color:#fff}
+.btn-warn{background:#ffc107;color:#1a2f3a}
+.btn-sm{padding:7px 13px;font-size:.82rem;border-radius:9px}
+.bar{display:flex;flex-wrap:wrap;gap:8px;margin-top:12px;align-items:center}
+.info-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(160px,1fr));gap:10px;margin-bottom:14px}
+.info-item{background:rgba(255,255,255,0.05);padding:11px 14px;border-radius:10px}
+.info-item .label{color:var(--muted);font-size:.7rem;text-transform:uppercase;letter-spacing:.5px}
+.info-item .value{font-size:1.2rem;font-weight:700;color:var(--cream);margin-top:2px}
+.lab-banner{background:rgba(90,143,108,0.14);border:1px solid rgba(90,143,108,0.35);border-radius:12px;padding:12px 15px;margin-bottom:14px;display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;font-size:.88rem;color:var(--text)}
+.ri{background:rgba(0,0,0,0.28);border:1px solid rgba(255,255,255,0.08);border-radius:14px;padding:14px 16px;margin-top:10px;display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap}
+.rk-list{display:flex;flex-direction:column;gap:8px;margin-top:12px}
+.rk-row{display:flex;justify-content:space-between;align-items:center;gap:10px;padding:10px 14px;border-radius:12px;background:rgba(0,0,0,0.28);border:1px solid rgba(255,255,255,0.08);flex-wrap:wrap}
+.rk-row.top1{background:rgba(255,217,61,0.1);border-color:rgba(255,217,61,0.35)}
+.rk-left{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+.rk-pos{font-weight:800;min-width:28px;color:var(--gold)}
+.code-badge{display:inline-block;background:var(--sand);color:#1a2f3a;padding:3px 12px;border-radius:14px;font-weight:800;font-family:monospace;font-size:.95rem;letter-spacing:1px}
+.status-pill{display:inline-block;padding:3px 10px;border-radius:12px;font-size:.75rem;font-weight:700;background:rgba(255,255,255,0.08);color:var(--cream)}
+.status-pill.lobby{background:rgba(255,193,7,0.18);color:#ffd93d}
+.status-pill.dealing{background:rgba(77,150,255,0.18);color:#7db3ff}
+.status-pill.playing{background:rgba(90,143,108,0.25);color:#7ee09b}
+.status-pill.ended{background:rgba(220,53,69,0.2);color:#ff8a8a}
+.status-bar{display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:10px;padding:12px 16px;background:rgba(0,0,0,0.28);border-radius:14px;margin-bottom:12px;border:1px solid rgba(255,255,255,0.06)}
+.player-chips{display:flex;flex-wrap:wrap;gap:6px;align-items:center}
+.p-chip{padding:4px 11px;border-radius:14px;font-size:.82rem;font-weight:600;background:rgba(255,255,255,0.07);color:var(--text);border:1px solid transparent}
+.p-chip.active{background:rgba(255,217,61,0.18);color:var(--gold);border-color:rgba(255,217,61,0.5)}
+#msg{font-size:.95rem;font-weight:600;color:var(--gold);padding:9px 14px;background:rgba(0,0,0,0.2);border-radius:10px;margin-bottom:12px;min-height:38px;display:flex;align-items:center}
+#table{background:radial-gradient(circle at center,var(--felt),var(--felt2));border-radius:16px;padding:14px;min-height:200px;display:flex;flex-wrap:wrap;gap:10px;align-content:flex-start;border:2px solid rgba(212,163,115,0.28);box-shadow:inset 0 6px 24px rgba(0,0,0,0.45)}
+#table.deal{gap:6px;justify-content:center}
+#rack{background:linear-gradient(180deg,#6e4c2e,#4f351e);border-radius:14px;padding:12px;min-height:82px;display:flex;flex-wrap:wrap;gap:6px;margin-top:12px;align-items:center;border:2px solid rgba(212,163,115,0.28);box-shadow:inset 0 3px 10px rgba(0,0,0,0.4)}
+#rack>.pr{width:100%;padding:6px 0;border-bottom:1px solid rgba(255,255,255,0.08)}
+#rack>.pr:last-child{border-bottom:0}
+#rack>.pr small{display:block;color:var(--cream);font-weight:700;margin-bottom:6px;font-size:.82rem}
+.row{display:flex;flex-wrap:wrap;gap:5px}
+.set{display:flex;gap:3px;padding:6px;border:2px dashed rgba(242,233,208,0.35);border-radius:10px;background:rgba(0,0,0,0.14)}
+.set.bad{border-color:#ff5a5a;background:rgba(220,53,69,0.22)}
+.t{width:38px;height:52px;background:var(--tile);border-radius:7px;display:flex;align-items:center;justify-content:center;font-weight:800;font-size:20px;user-select:none;box-shadow:0 3px 0 #c9bda3,0 4px 8px rgba(0,0,0,0.35)}
+.t-j{display:flex;flex-direction:column;align-items:center;justify-content:center;line-height:.95}
+.t-j>span{font-size:18px}
+.t-sub{font-size:10px;font-weight:800;margin-top:2px;letter-spacing:-.02em}
+.t.deal-card{background:linear-gradient(145deg,#3d6b7a,#244552);color:#f2e9d0;box-shadow:0 3px 0 #152b33;font-size:17px}
+.t.deal-taken{background:rgba(0,0,0,0.18);box-shadow:none;opacity:.22}
+.err-text{color:#ff7b7b;font-size:.88rem;margin-top:8px;font-weight:600;min-height:18px}
+.ok-text{color:#7ee09b;font-size:.88rem;margin-top:8px;font-weight:600}
+.toast{position:fixed;bottom:22px;left:50%;transform:translateX(-50%);background:#5a8f6c;color:#fff;padding:12px 24px;border-radius:28px;font-weight:700;box-shadow:0 10px 28px rgba(0,0,0,0.4);display:none;z-index:3000;max-width:92%;text-align:center}
+.toast.error{background:#dc3545}
+.toast.winner{background:#ffd966;color:#1a2f3a;font-size:1.15rem;padding:16px 28px}
+.modal-overlay{position:fixed;inset:0;background:rgba(10,20,26,0.84);backdrop-filter:blur(10px);display:none;justify-content:center;align-items:center;z-index:4000;padding:16px}
+.modal-overlay.active{display:flex}
+.modal-box{background:linear-gradient(145deg,#1a2f3a,#0d1f26);border-radius:22px;padding:28px;max-width:560px;width:100%;max-height:86vh;overflow-y:auto;border:2px solid rgba(212,163,115,0.28);box-shadow:0 24px 70px rgba(0,0,0,0.6);position:relative}
+.modal-close{position:absolute;top:16px;right:16px;background:rgba(255,255,255,0.08);border:none;color:var(--text);width:32px;height:32px;border-radius:50%;font-size:1.2rem;cursor:pointer}
+.modal-tabs{display:flex;gap:10px;border-bottom:2px solid rgba(255,255,255,0.06);margin:14px 0 18px}
+.modal-tab{padding:9px 14px;background:none;border:none;color:var(--muted);font-weight:700;cursor:pointer;font-size:.95rem;border-bottom:2px solid transparent;margin-bottom:-2px}
+.modal-tab.active{color:var(--sand);border-bottom-color:var(--sand)}
+.tab-pane{display:none;line-height:1.6;font-size:.93rem}
+.tab-pane.active{display:block}
+.step{display:flex;gap:12px;margin-bottom:13px}
+.step-num{background:var(--sand);color:#1a2f3a;width:24px;height:24px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-weight:800;font-size:.82rem;flex-shrink:0;margin-top:2px}
+.bncc-item{background:rgba(0,0,0,0.24);border:1px solid rgba(255,255,255,0.06);border-radius:12px;padding:13px;margin-bottom:10px}
+.bncc-code{display:inline-block;background:rgba(212,163,115,0.16);color:var(--sand);font-weight:800;font-size:.78rem;padding:2px 8px;border-radius:6px;margin-bottom:5px}
+.confetti-container{position:fixed;inset:0;pointer-events:none;z-index:3500;overflow:hidden}
+.confetti{position:absolute;top:-10px;animation:cfFall linear forwards}
+@keyframes cfFall{0%{transform:translateY(0) rotate(0deg);opacity:1}100%{transform:translateY(100vh) rotate(720deg);opacity:0}}
+[hidden]{display:none!important}
+@media (max-width:520px){.container{padding:16px}.t{width:32px;height:44px;font-size:17px}.t-j>span{font-size:15px}.t-sub{font-size:9px;margin-top:1px}}
+</style>
+</head>
+<body>
+
+<div class="container">
+  <div id="prof">
+    <div class="header">
+      <div class="header-left">
+        <a href="index.html" class="back-btn" onclick="exitProf()">← Voltar ao Hub</a>
+        <button class="pill-btn" onclick="openPedagogico()">📖 Regras &amp; BNCC</button>
+      </div>
+      <div class="sync-status"><span class="sync-dot"></span><span>sincronizado</span></div>
+    </div>
+    <h1 style="margin-bottom:16px">🧑‍🏫 Rummikub <small>Painel do Professor</small></h1>
+    <div id="offlineBanner" class="lab-banner" style="background:rgba(255,193,7,0.12);border-color:rgba(255,193,7,0.35)" hidden>
+      <span>💡 <strong>Modo offline (mesmo navegador):</strong> sem conexão com o Firebase, funciona apenas entre abas deste navegador. Com internet e as regras do nó <code style="color:var(--cream)">/rummikub</code> publicadas no Firebase, conecta alunos no GitHub Pages e professores locais em tempo real.</span>
+    </div>
+
+    <div id="prof-auth" class="card" style="max-width:460px;margin:0 auto">
+      <h3 id="profAuthTitle">🔐 Acesso do Professor</h3>
+      <p id="profAuthHint" style="color:var(--muted);font-size:.82rem;margin-bottom:12px;line-height:1.45" hidden></p>
+      <div class="form-group">
+        <label for="ppin" id="ppinLbl">Senha de acesso</label>
+        <input id="ppin" type="password" placeholder="Digite sua senha" onkeydown="if(event.key==='Enter')authProf()">
+      </div>
+      <div class="form-group" id="ppin2Wrap" hidden>
+        <label for="ppin2">Confirme a senha (mínimo 6 caracteres)</label>
+        <input id="ppin2" type="password" placeholder="Repita a senha escolhida" onkeydown="if(event.key==='Enter')authProf()">
+      </div>
+      <div class="bar">
+        <button id="profAuthBtn" class="btn btn-gold" onclick="authProf()">Entrar</button>
+        <a href="index.html" class="btn btn-dark">Cancelar</a>
+      </div>
+      <div id="pmsg" class="err-text"></div>
+    </div>
+
+    <div id="prof-panel" hidden>
+      <div class="info-grid" id="pstats"></div>
+
+      <div class="card">
+        <h3>📋 Abrir Mesas para a Turma</h3>
+        <div class="lab-banner">
+          <span>💡 <strong>Sem precisar enviar links por mesa:</strong> todos os alunos do laboratório acessam o mesmo endereço (<em>Painel do Aluno</em>), escolhem a turma e clicam direto na mesa.</span>
+          <button class="btn btn-sm btn-blue" onclick="copyLabLink()">📋 Copiar Link Único dos Alunos</button>
+        </div>
+        <div class="grid-2">
+          <div class="form-group">
+            <label for="pturma">🏫 Turma / Sala</label>
+            <select id="pturma">
+              <option value="">Mesa avulsa (sem turma fixa)</option>
+              <optgroup label="Escola Capitão">
+                <option value="1a-cp">1º ano A - Manhã</option><option value="1b-cp">1º ano B - Manhã</option><option value="1c-cp">1º ano C - Manhã</option>
+                <option value="2a-cp">2º ano A - Manhã</option><option value="2b-cp">2º ano B - Manhã</option><option value="2c-cp">2º ano C - Manhã</option>
+                <option value="3a-cp">3º ano A - Manhã</option><option value="3b-cp">3º ano B - Manhã</option><option value="3c-cp">3º ano C - Manhã</option>
+                <option value="4a-cp">4º ano A - Manhã</option><option value="4b-cp">4º ano B - Tarde</option>
+                <option value="5a-cp">5º ano A - Manhã</option><option value="5b-cp">5º ano B - Manhã</option><option value="5c-cp">5º ano C - Tarde</option>
+              </optgroup>
+              <optgroup label="Escola Thereza">
+                <option value="1a-th">1º ano A - Manhã</option><option value="1b-th">1º ano B - Tarde</option>
+                <option value="2a-th">2º ano A - Manhã</option><option value="2b-th">2º ano B - Manhã</option>
+                <option value="3a-th">3º ano A - Manhã</option><option value="3b-th">3º ano B - Manhã</option>
+                <option value="4a-th">4º ano A - Manhã</option><option value="4b-th">4º ano B - Manhã</option><option value="4c-th">4º ano C - Tarde</option>
+                <option value="5a-th">5º ano A - Manhã</option><option value="5b-th">5º ano B - Tarde</option>
+              </optgroup>
+            </select>
+          </div>
+          <div class="form-group">
+            <label for="psz">👥 Alunos por mesa</label>
+            <select id="psz">
+              <option value="2">2 alunos por mesa</option>
+              <option value="3">3 alunos por mesa</option>
+              <option value="4" selected>4 alunos por mesa</option>
+            </select>
+          </div>
+        </div>
+        <div class="grid-2" style="align-items:end">
+          <div class="form-group" style="margin-bottom:0">
+            <label for="ptotal">🧑‍🎓 Total de alunos da turma (gera todas as mesas de uma vez)</label>
+            <input id="ptotal" type="number" min="2" max="60" value="25">
+          </div>
+          <div class="bar" style="margin-top:0">
+            <button class="btn btn-gold" onclick="profBatchCreate()">🏫 Gerar Mesas da Turma</button>
+            <button class="btn btn-blue" onclick="profCreate()">➕ Só 1 Mesa</button>
+            <button class="btn btn-warn" onclick="closeEnded()">🧹 Limpar Encerradas</button>
+          </div>
+        </div>
+        <div id="pinfo" class="ok-text"></div>
+      </div>
+
+      <div class="card">
+        <h3>🏫 Mesas em Manutenção &amp; Acompanhamento</h3>
+        <div id="pl"></div>
+      </div>
+
+      <div class="card">
+        <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:10px;margin-bottom:10px">
+          <h3 style="margin-bottom:0">🏆 Ranking &amp; Manutenção por Turma</h3>
+          <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center">
+            <select id="rkTurma" onchange="renderProfRanking()" style="width:auto;min-width:220px;padding:8px 12px;font-size:.86rem">
+              <option value="__all__">Todas as turmas</option>
+            </select>
+            <button class="btn btn-sm btn-danger" onclick="clearProfRanking()">🧹 Zerar Ranking</button>
+          </div>
+        </div>
+        <p style="color:var(--muted);font-size:.82rem;margin-bottom:8px">✏️ Use <strong>Renomear</strong> para corrigir erros de digitação ou unificar pontos de nomes parecidos (ex.: <em>"Ana Silba"</em> → <em>"Ana Silva"</em>).</p>
+        <div id="profRanking"><p style="color:var(--muted);font-style:italic">Nenhuma pontuação registrada ainda.</p></div>
+      </div>
+    </div>
+  </div>
+
+  <div id="watch" hidden>
+    <div class="header">
+      <div class="header-left">
+        <button class="back-btn" onclick="backToProf()">← Voltar às mesas</button>
+        <button class="pill-btn" onclick="openPedagogico()">📖 Regras &amp; BNCC</button>
+      </div>
+      <div class="sync-status"><span class="sync-dot"></span><span>acompanhando ao vivo</span></div>
+    </div>
+    <div class="status-bar">
+      <div class="player-chips" id="infoPlayers"></div>
+      <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap">
+        <span class="code-badge" id="gameCode">----</span>
+        <span class="status-pill" id="poolBadge">Monte: --</span>
+      </div>
+    </div>
+    <div id="msg"></div>
+    <div id="table"></div>
+    <div id="rack"></div>
+    <div class="bar" id="pwatchctl" hidden>
+      <button id="btnWatchSkip" class="btn btn-blue" hidden onclick="profSkipTurn(code)">⏭️ Pular Vez (Aluno Ausente)</button>
+      <button id="btnWatchRank" class="btn btn-gold" hidden onclick="profRankRoom(code)">🏆 Contabilizar no Ranking</button>
+      <button id="btnWatchNewRound" class="btn btn-warn" hidden onclick="profNewRound(code)">🔄 Nova Rodada nesta mesa</button>
+    </div>
+  </div>
+</div>
+
+<div id="toast" class="toast"></div>
+
+<div id="modalConfirm" class="modal-overlay">
+  <div class="modal-box" style="max-width:440px;text-align:center">
+    <div id="mcIcon" style="font-size:3rem;margin-bottom:10px">⚠️</div>
+    <h2 id="mcTitle" style="color:var(--cream);margin-bottom:10px">Confirmar</h2>
+    <p id="mcText" style="color:var(--text);margin-bottom:20px;line-height:1.5"></p>
+    <div class="bar" style="justify-content:center">
+      <button class="btn btn-dark" onclick="closeConfirm()">Cancelar</button>
+      <button id="mcOk" class="btn btn-danger">Confirmar</button>
+    </div>
+  </div>
+</div>
+
+<div id="modalRename" class="modal-overlay">
+  <div class="modal-box" style="max-width:440px">
+    <button class="modal-close" onclick="closeRename()">×</button>
+    <h2 style="color:var(--cream);margin-bottom:8px">✏️ Corrigir / Unificar Nome</h2>
+    <p id="rnDesc" style="color:var(--muted);font-size:.85rem;margin-bottom:14px;line-height:1.45"></p>
+    <div class="form-group">
+      <label for="rnInput">Novo Nome e Sobrenome</label>
+      <input id="rnInput" maxlength="32" placeholder="Ex: Ana Silva" onkeydown="if(event.key==='Enter')submitRename()">
+    </div>
+    <div class="bar" style="justify-content:flex-end">
+      <button class="btn btn-dark" onclick="closeRename()">Cancelar</button>
+      <button class="btn btn-gold" onclick="submitRename()">💾 Salvar / Unificar</button>
+    </div>
+  </div>
+</div>
+
+<div id="modalPedagogico" class="modal-overlay">
+  <div class="modal-box">
+    <button class="modal-close" onclick="closePedagogico()">×</button>
+    <h2 style="color:var(--cream);font-size:1.35rem">📖 Guia Pedagógico &amp; Regras</h2>
+    <p style="color:var(--muted);font-size:.85rem;margin-top:4px">Rummikub Educacional · Números, Padrões e Estratégia</p>
+    <div class="modal-tabs">
+      <button id="tab-jogo" class="modal-tab active" onclick="setPedTab('jogo')">🎮 Como Jogar</button>
+      <button id="tab-bncc" class="modal-tab" onclick="setPedTab('bncc')">📚 Alinhamento BNCC</button>
+    </div>
+    <div id="pane-jogo" class="tab-pane active">
+      <div class="step"><div class="step-num">1</div><div><strong>Escolha das 14 peças:</strong> No início da partida, cada jogador escolhe 14 posições secretas do monte. Os números só são revelados ao confirmar no servidor.</div></div>
+      <div class="step"><div class="step-num">2</div><div><strong>Sequência:</strong> 3 ou mais peças com números consecutivos da mesma cor (ex.: 4, 5, 6 azuis).</div></div>
+      <div class="step"><div class="step-num">3</div><div><strong>Trinca ou Quadra:</strong> 3 ou 4 peças com o mesmo número e cores diferentes (ex.: 7 preto, 7 azul, 7 vermelho).</div></div>
+      <div class="step"><div class="step-num">4</div><div><strong>Primeira jogada (30+ pontos):</strong> Na sua primeira jogada na mesa, baixe conjuntos novos usando apenas peças da mão cuja soma seja 30 pontos ou mais.</div></div>
+      <div class="step"><div class="step-num">5</div><div><strong>Coringa (☺) e Compra:</strong> O coringa substitui qualquer peça válida. Se não tiver jogada, clique em <em>Finalizar jogada</em> sem baixar peças para comprar uma do monte.</div></div>
+      <div class="step"><div class="step-num">6</div><div><strong>Vitória e Ranking (Regra Escolar):</strong> Vence quem zerar a mão primeiro, somando os pontos das peças que sobraram com os adversários (1 a 13 pelo número e 30 por coringa). Nesta versão digital educativa, <strong>não há pontuação negativa</strong> para os demais participantes (registra-se apenas a participação no ranking).</div></div>
+      <p style="margin-top:14px;padding-top:10px;border-top:1px solid rgba(255,255,255,0.08);font-size:.78rem;color:var(--muted);line-height:1.45">ℹ️ <strong>Crédito &amp; Uso Educacional:</strong> Adaptação digital gratuita e sem fins comerciais para uso escolar, inspirada no jogo clássico Rummikub® (criado por Ephraim Hertzano).</p>
+    </div>
+    <div id="pane-bncc" class="tab-pane">
+      <div class="bncc-item"><span class="bncc-code">EF01MA09 (1º Ano)</span><div>Organizar e ordenar objetos familiares ou representações por figuras, por meio de atributos, tais como cor, forma e medida.</div></div>
+      <div class="bncc-item"><span class="bncc-code">EF02MA09 (2º Ano)</span><div>Construir sequências de números naturais em ordem crescente ou decrescente a partir de um número qualquer, utilizando uma regularidade estabelecida.</div></div>
+      <div class="bncc-item"><span class="bncc-code">EF03MA10 (3º Ano)</span><div>Identificar regularidades em sequências ordenadas de números naturais, resultantes da realização de adições ou subtrações sucessivas, por um mesmo número, descrever uma regra de formação da sequência e determinar elementos faltantes ou seguintes.</div></div>
+      <div class="bncc-item"><span class="bncc-code">EF04MA03 (4º Ano)</span><div>Resolver e elaborar problemas com números naturais envolvendo adição e subtração, utilizando estratégias diversas, como cálculo, cálculo mental e algoritmos, além de fazer estimativas do resultado.</div></div>
+      <div class="bncc-item"><span class="bncc-code">EF05MA07 (5º Ano)</span><div>Resolver e elaborar problemas de adição e subtração com números naturais e com números racionais, cuja representação decimal seja finita, utilizando estratégias diversas, como cálculo por estimativa, cálculo mental e algoritmos.</div></div>
+    </div>
+  </div>
+</div>
+
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-auth-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-database-compat.js"></script>
+<script>
+const COL=['#1a2f3a','#1d5fd1','#d12a2a','#d97706'],$=id=>document.getElementById(id),J=s=>{try{return JSON.parse(s||'[]')}catch(e){return[]}};
+const tileOf=id=>id>=104?{id,c:4,n:0}:{id,c:(id%52)/13|0,n:id%13+1};
+const escHtml=s=>String(s||'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const MAPA_SALAS={'1a-cp':'Escola Capitão - 1º ano A - Manhã','1b-cp':'Escola Capitão - 1º ano B - Manhã','1c-cp':'Escola Capitão - 1º ano C - Manhã','2a-cp':'Escola Capitão - 2º ano A - Manhã','2b-cp':'Escola Capitão - 2º ano B - Manhã','2c-cp':'Escola Capitão - 2º ano C - Manhã','3a-cp':'Escola Capitão - 3º ano A - Manhã','3b-cp':'Escola Capitão - 3º ano B - Manhã','3c-cp':'Escola Capitão - 3º ano C - Manhã','4a-cp':'Escola Capitão - 4º ano A - Manhã','4b-cp':'Escola Capitão - 4º ano B - Tarde','5a-cp':'Escola Capitão - 5º ano A - Manhã','5b-cp':'Escola Capitão - 5º ano B - Manhã','5c-cp':'Escola Capitão - 5º ano C - Tarde','1a-th':'Escola Thereza - 1º ano A - Manhã','1b-th':'Escola Thereza - 1º ano B - Tarde','2a-th':'Escola Thereza - 2º ano A - Manhã','2b-th':'Escola Thereza - 2º ano B - Manhã','3a-th':'Escola Thereza - 3º ano A - Manhã','3b-th':'Escola Thereza - 3º ano B - Manhã','4a-th':'Escola Thereza - 4º ano A - Manhã','4b-th':'Escola Thereza - 4º ano B - Manhã','4c-th':'Escola Thereza - 4º ano C - Tarde','5a-th':'Escola Thereza - 5º ano A - Manhã','5b-th':'Escola Thereza - 5º ano B - Tarde'};
+const FIREBASE_CONFIG={apiKey:"AIzaSyA9eapu_h3mbN35TOVc2kbv86J7OFLRk4k",authDomain:"meu-super-jogo-stop.firebaseapp.com",databaseURL:"https://meu-super-jogo-stop-default-rtdb.firebaseio.com",projectId:"meu-super-jogo-stop",storageBucket:"meu-super-jogo-stop.firebasestorage.app",messagingSenderId:"958593186721",appId:"1:958593186721:web:29fd0897255ccb8e44a9e0",measurementId:"G-WGRJWRVBEN"};
+let db,auth,isFirebaseDirect=false,isBrowserLocal=false,isServerMode=false,isSrvAuth=false,rootNode='rummikub',profSession=false;const rp=p=>rootNode?`${rootNode}/${p}`:p;const activeSubs=new Map();
+const syncBC=typeof BroadcastChannel!=='undefined'?new BroadcastChannel('rummikub_local_sync'):null;
+const notifySync=()=>{if(syncBC)try{syncBC.postMessage(Date.now())}catch(e){}};
+const setSyncLbl=t=>{document.querySelectorAll('.sync-status span:last-child').forEach(el=>el.textContent=t)};
+const bKey=()=>'rk_offline_db_'+(rootNode||'rummikub');
+const cleanName=s=>String(s||'').trim().replace(/\s+/g,' ').slice(0,32);
+const hasSurname=s=>{const p=cleanName(s).split(' ').filter(Boolean);return p.length>=2&&p[0].length>=2&&p[1].length>=2};
+const normPlayerKey=s=>cleanName(s).normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase().replace(/[^a-z0-9]+/g,'_').replace(/^_+|_+$/g,'').slice(0,48)||'aluno';
+const normTurmaKey=t=>String(t||'').trim().replace(/[.#$\[\]\/]/g,'_')||'avulsa';
+const tileScore=id=>id>=104?30:(id%13+1);
+const bRead=()=>{try{const o=JSON.parse(localStorage.getItem(bKey())||'null');if(o&&typeof o==='object')return{rooms:o.rooms||{},hands:o.hands||{},secret:o.secret||{},ranking:o.ranking||{},meta:o.meta||{},claims:o.claims||{}}}catch(e){}return{rooms:{},hands:{},secret:{},ranking:{},meta:{},claims:{}}};
+const bWrite=st=>{localStorage.setItem(bKey(),JSON.stringify(st));notifySync()};
+const bGetPath=(st,p)=>{const parts=String(p||'').split('/').filter(Boolean),rn=rootNode?rootNode.split('/').filter(Boolean):[];const rem=parts.slice(rn.length);if(!rem.length)return st;let cur=st;for(const k of rem){if(cur==null||typeof cur!=='object'||!(k in cur))return null;cur=cur[k]}return JSON.parse(JSON.stringify(cur))};
+const bCanRead=(p,uid)=>{const st=bRead(),cl=st.claims[uid]||{},parts=String(p||'').split('/').filter(Boolean),rn=rootNode?rootNode.split('/').filter(Boolean):[],rem=parts.slice(rn.length);if(rem[0]==='rooms')return rem.length===1?cl.prof===true:true;if(rem[0]==='ranking'||rem[0]==='meta')return true;if(rem[0]==='hands')return rem.length===2?cl.prof===true:(rem.length>=3&&(cl.prof===true||uid===rem[2]));return false};
+const bShuffle=a=>{for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]]}return a};
+const bNewCode=used=>{const ch='ABCDEFGHJKLMNPQRSTUVWXYZ23456789';for(let t=0;t<30;t++){let c='';for(let i=0;i<4;i++)c+=ch[Math.floor(Math.random()*ch.length)];if(!used.has(c))return c}return 'RK99'};
+const sha256Hex=s=>{
+  const b=new TextEncoder().encode(String(s||'')),l=b.length*8,w=[];
+  for(let i=0;i<b.length;i++)w[i>>2]|=b[i]<<(24-(i&3)*8);
+  w[b.length>>2]|=0x80<<(24-(b.length&3)*8);
+  w[(((b.length+8)>>6)<<4)+15]=l;
+  const K=[0x428a2f98,0x71374491,0xb5c0fbcf,0xe9b5dba5,0x3956c25b,0x59f111f1,0x923f82a4,0xab1c5ed5,0xd807aa98,0x12835b01,0x243185be,0x550c7dc3,0x72be5d74,0x80deb1fe,0x9bdc06a7,0xc19bf174,0xe49b69c1,0xefbe4786,0x0fc19dc6,0x240ca1cc,0x2de92c6f,0x4a7484aa,0x5cb0a9dc,0x76f988da,0x983e5152,0xa831c66d,0xb00327c8,0xbf597fc7,0xc6e00bf3,0xd5a79147,0x06ca6351,0x14292967,0x27b70a85,0x2e1b2138,0x4d2c6dfc,0x53380d13,0x650a7354,0x766a0abb,0x81c2c92e,0x92722c85,0xa2bfe8a1,0xa81a664b,0xc24b8b70,0xc76c51a3,0xd192e819,0xd6990624,0xf40e3585,0x106aa070,0x19a4c116,0x1e376c08,0x2748774c,0x34b0bcb5,0x391c0cb3,0x4ed8aa4a,0x5b9cca4f,0x682e6ff3,0x748f82ee,0x78a5636f,0x84c87814,0x8cc70208,0x90befffa,0xa4506ceb,0xbef9a3f7,0xc67178f2];
+  let H=[0x6a09e667,0xbb67ae85,0x3c6ef372,0xa54ff53a,0x510e527f,0x9b05688c,0x1f83d9ab,0x5be0cd19];
+  const ro=(x,n)=>(x>>>n)|(x<<(32-n));
+  for(let i=0;i<w.length;i+=16){
+    const W=new Array(64);for(let t=0;t<16;t++)W[t]=w[i+t]|0;
+    for(let t=16;t<64;t++){const s0=ro(W[t-15],7)^ro(W[t-15],18)^(W[t-15]>>>3),s1=ro(W[t-2],17)^ro(W[t-2],19)^(W[t-2]>>>10);W[t]=(W[t-16]+s0+W[t-7]+s1)|0}
+    let[a,b0,c,d,e,f,g,h]=H;
+    for(let t=0;t<64;t++){const S1=ro(e,6)^ro(e,11)^ro(e,25),ch=(e&f)^((~e)&g),t1=(h+S1+ch+K[t]+W[t])|0,S0=ro(a,2)^ro(a,13)^ro(a,22),mj=(a&b0)^(a&c)^(b0&c),t2=(S0+mj)|0;h=g;g=f;f=e;e=(d+t1)|0;d=c;c=b0;b0=a;a=(t1+t2)|0}
+    H=[(H[0]+a)|0,(H[1]+b0)|0,(H[2]+c)|0,(H[3]+d)|0,(H[4]+e)|0,(H[5]+f)|0,(H[6]+g)|0,(H[7]+h)|0];
+  }
+  return H.map(x=>(x>>>0).toString(16).padStart(8,'0')).join('');
+};
+const randHex=(n=16)=>{const u=new Uint8Array(n);if(typeof crypto!=='undefined'&&crypto.getRandomValues)crypto.getRandomValues(u);else for(let i=0;i<n;i++)u[i]=Math.floor(Math.random()*256);return Array.from(u,b=>b.toString(16).padStart(2,'0')).join('')};
+const stretchHash=(salt,pin)=>{let h=sha256Hex(salt+':'+pin);for(let i=0;i<800;i++)h=sha256Hex(h+':'+salt);return h};
+const isWeakPin=p=>{const s=String(p||'').trim();if(s.length<6)return'A senha deve ter pelo menos 6 caracteres.';if(/^(.)\1+$/.test(s))return'Escolha uma senha menos óbvia (não repita o mesmo caractere).';if(['123456','654321','12345678','87654321','01012000','01012020','01012025','01012026','abcdef','qwerty','senha123','admin123'].includes(s.toLowerCase()))return'Escolha uma senha mais segura.';return''};
+let authFailCount=0,authLockUntil=0;
+const fbErr=e=>{const m=String((e&&e.message)||e||'Erro no Firebase');if((e&&e.code==='PERMISSION_DENIED')||/permission_denied/i.test(m))return new Error('Permissão negada no Firebase (/rummikub). Publique o bloco "rummikub" de database.rules.json nas Regras do Realtime Database.');return e instanceof Error?e:new Error(m)};
+function bExec(action,d,uid){
+  const st=bRead(),tok=st.claims[uid]||{},C=c=>String(c||'').toUpperCase().slice(0,4),bad=m=>{throw new Error(m)};
+  if(action==='prof'){
+    if(Date.now()<authLockUntil){const s=Math.ceil((authLockUntil-Date.now())/1000);bad(`Muitas tentativas incorretas. Aguarde ${s}s.`)}
+    const pin=String(d.pin||'').trim();if(!pin)bad('Digite a senha de acesso');
+    st.meta=st.meta||{};
+    if(!st.meta.profAuth){
+      const wk=isWeakPin(pin);if(wk)bad(wk);
+      if(String(d.pin2||'')!==pin)bad('As duas senhas não conferem');
+      const salt=randHex(16);st.meta.profAuth={salt,hash:stretchHash(salt,pin),createdAt:Date.now()};
+    }else{
+      const rec=st.meta.profAuth;
+      if(stretchHash(rec.salt,pin)!==rec.hash){authFailCount++;if(authFailCount>=5){authLockUntil=Date.now()+30000;authFailCount=0}bad('Senha do professor incorreta')}
+    }
+    authFailCount=0;st.claims[uid]={...tok,prof:true};bWrite(st);return{ok:1};
+  }
+  if(!tok.prof)bad('Sem permissão');
+  if(action==='create'){
+    const s=+d.size,size=[2,3,4].includes(s)?s:2,lbl=String(d.label||'').trim().slice(0,60),turma=String(d.turma||'').trim().slice(0,20);
+    const code=bNewCode(new Set(Object.keys(st.rooms)));
+    st.rooms[code]={size,status:'lobby',moves:0,byProf:true,last:'Sala criada pelo professor',...(lbl?{label:lbl}:{}),...(turma?{turma}:{})};
+    bWrite(st);return{ok:1,code,slot:-1};
+  }
+  if(action==='createBatch'){
+    const total=+d.total;if(!Number.isInteger(total)||total<2||total>60)bad('Informe entre 2 e 60 alunos');
+    const s=+d.perTable,per=[2,3,4].includes(s)?s:4,baseLabel=String(d.label||'').trim().slice(0,45),turma=String(d.turma||'').trim().slice(0,20),sizes=[];
+    const count=Math.floor(total/per),rem=total%per;
+    if(rem===0){for(let i=0;i<count;i++)sizes.push(per)}else if(rem>=2){for(let i=0;i<count;i++)sizes.push(per);sizes.push(rem)}else{for(let i=0;i<count-1;i++)sizes.push(per);if(per===4)sizes.push(3,2);else if(per===3)sizes.push(2,2);else sizes.push(3)}
+    const used=new Set(Object.keys(st.rooms)),created=[];
+    sizes.forEach((sz,i)=>{const code=bNewCode(used);used.add(code);const label=`${baseLabel?baseLabel+' · ':''}Mesa ${i+1}`;st.rooms[code]={size:sz,status:'lobby',moves:0,byProf:true,last:'Sala criada pelo professor',label,...(turma?{turma}:{})};created.push({code,size:sz,label,turma})});
+    bWrite(st);return{ok:1,created};
+  }
+  if(action==='close'){const c=C(d.code);delete st.rooms[c];delete st.hands[c];delete st.secret[c];bWrite(st);return{ok:1}}
+  if(action==='closeEnded'){let closed=0;Object.keys(st.rooms).forEach(c=>{if(st.rooms[c]&&st.rooms[c].status==='ended'){delete st.rooms[c];delete st.hands[c];delete st.secret[c];closed++}});bWrite(st);return{ok:1,closed}}
+  if(action==='newRound'){
+    const c=C(d.code),r=st.rooms[c];if(!r)bad('Sala não encontrada');
+    delete st.hands[c];delete r.winner;delete r.winPts;delete r.ranked;delete r.counts;delete r.melded;delete r.table;delete r.poolCount;delete r.turn;
+    const pCount=Object.keys(r.players||{}).length;
+    if(pCount===r.size){st.secret[c]={pool:JSON.stringify(bShuffle([...Array(106).keys()]))};r.status='dealing';r.dturn=0;r.taken='[]';r.moves=(r.moves||0)+1;r.last='Nova rodada iniciada pelo professor'}
+    else{delete st.secret[c];r.status='lobby';delete r.dturn;delete r.taken;r.moves=0;r.last='Sala reiniciada pelo professor'}
+    bWrite(st);return{ok:1,status:r.status};
+  }
+  if(action==='renameRank'){
+    const tk=normTurmaKey(d.tk),oldPk=String(d.oldPk||''),newName=cleanName(d.newName);
+    if(!hasSurname(newName))bad('Digite Nome e Sobrenome válidos');
+    st.ranking=st.ranking||{};st.ranking[tk]=st.ranking[tk]||{};
+    const src=st.ranking[tk][oldPk];if(!src)bad('Registro não encontrado');
+    const newPk=normPlayerKey(newName);
+    if(newPk===oldPk){src.name=newName;src.updatedAt=Date.now()}
+    else{
+      const dst=st.ranking[tk][newPk];
+      if(dst){dst.name=newName;dst.wins=(dst.wins||0)+(src.wins||0);dst.games=(dst.games||0)+(src.games||0);dst.points=(dst.points||0)+(src.points||0);dst.updatedAt=Date.now()}
+      else{st.ranking[tk][newPk]={...src,name:newName,updatedAt:Date.now()}}
+      delete st.ranking[tk][oldPk];
+    }
+    bWrite(st);return{ok:1,merged:newPk!==oldPk&&Boolean(st.ranking[tk][newPk])};
+  }
+  if(action==='deleteRank'){
+    const tk=normTurmaKey(d.tk),pk=String(d.pk||'');
+    if(st.ranking&&st.ranking[tk])delete st.ranking[tk][pk];
+    bWrite(st);return{ok:1};
+  }
+  if(action==='clearRanking'){
+    const tk=String(d.tk||'');
+    if(tk==='__all__')st.ranking={};else if(st.ranking)delete st.ranking[normTurmaKey(tk)];
+    bWrite(st);return{ok:1};
+  }
+  if(action==='rankRoom'){
+    const c=C(d.code),r=st.rooms[c];if(!r)bad('Sala não encontrada');
+    if(r.status!=='ended')bad('A partida ainda não terminou');
+    if(r.ranked)bad('Esta partida já foi contabilizada no ranking');
+    const players=Object.values(r.players||{}).filter(p=>p&&p.name);
+    if(!players.length)bad('Nenhum jogador encontrado na mesa');
+    const winP=players.find(p=>cleanName(p.name)===cleanName(r.winner))||players.find(p=>J((st.hands[c]||{})[p.uid]).length===0);
+    if(!winP)bad('Não foi possível identificar o vencedor');
+    let winPts=0;
+    players.forEach(p=>{if(p.uid!==winP.uid)winPts+=J((st.hands[c]||{})[p.uid]).reduce((a,id)=>a+tileScore(id),0)});
+    r.winPts=winPts;r.ranked=true;r.last=`${r.winner||winP.name} venceu (+${winPts} pts)!`;
+    const tk=normTurmaKey(r.turma);st.ranking=st.ranking||{};st.ranking[tk]=st.ranking[tk]||{};
+    players.forEach(p=>{
+      const pk=normPlayerKey(p.name),cur=st.ranking[tk][pk]||{name:cleanName(p.name),turma:r.turma||'',wins:0,games:0,points:0};
+      const isWin=p.uid===winP.uid;
+      st.ranking[tk][pk]={name:cur.name||cleanName(p.name),turma:r.turma||'',wins:(cur.wins||0)+(isWin?1:0),games:(cur.games||0)+1,points:(cur.points||0)+(isWin?winPts:0),updatedAt:Date.now()};
+    });
+    bWrite(st);return{ok:1,winPts,winner:winP.name};
+  }
+  if(action==='skipTurn'){
+    const c=C(d.code),r=st.rooms[c];if(!r)bad('Sala não encontrada');
+    if(r.status==='playing'){
+      const curP=(r.players&&r.players['p'+r.turn]||{}).name||'Aluno';
+      r.turn=(r.turn+1)%r.size;r.moves=(r.moves||0)+1;r.last=`⏭️ Vez de ${curP} avançada pelo professor`;
+      bWrite(st);return{ok:1};
+    }
+    if(r.status==='dealing'){
+      const p=r.players&&r.players['p'+r.dturn];if(!p)bad('Jogador da vez não encontrado');
+      const taken=J(r.taken),avail=[];
+      for(let i=0;i<106;i++)if(!taken.includes(i))avail.push(i);
+      const idx=bShuffle(avail).slice(0,14),deck=J((st.secret[c]||{}).pool),all=[...taken,...idx],curTurn=r.dturn;
+      st.hands[c]=st.hands[c]||{};st.hands[c][p.uid]=JSON.stringify(idx.map(i=>deck[i]));
+      r.taken=JSON.stringify(all);r.counts=r.counts||{};r.counts['p'+curTurn]=14;r.dturn=curTurn+1;r.last=`⏭️ Peças de ${p.name} sorteadas pelo professor`;
+      if(curTurn+1===r.size){const rest=deck.filter((_,i)=>!all.includes(i));st.secret[c].pool=JSON.stringify(rest);r.poolCount=rest.length;r.status='playing';r.turn=0;r.moves=1;r.table='[]';r.melded={p0:0,p1:0,p2:0,p3:0};r.last='Partida iniciada'}
+      bWrite(st);return{ok:1};
+    }
+    bad('Só é possível pular a vez durante uma partida ativa');
+  }
+  bad('Ação inválida');
+}
+async function fbExec(action,d){
+  const C=c=>String(c||'').toUpperCase().slice(0,4),bad=m=>{throw new Error(m)};
+  try{
+    if(action==='prof'){
+      if(Date.now()<authLockUntil){const s=Math.ceil((authLockUntil-Date.now())/1000);bad(`Muitas tentativas incorretas. Aguarde ${s}s.`)}
+      const pin=String(d.pin||'').trim();if(!pin)bad('Digite a senha de acesso');
+      const authRef=db.ref(rp('meta/profAuth'));
+      let rec=(await authRef.once('value')).val();
+      if(!rec){
+        const wk=isWeakPin(pin);if(wk)bad(wk);
+        if(String(d.pin2||'')!==pin)bad('As duas senhas não conferem');
+        const salt=randHex(16),entry={salt,hash:stretchHash(salt,pin),createdAt:Date.now()};
+        const tx=await authRef.transaction(cur=>cur?undefined:entry);
+        if(!tx.committed)bad('Senha já configurada; digite a senha cadastrada.');
+        rec=tx.snapshot.val();
+      }else{
+        if(stretchHash(rec.salt,pin)!==rec.hash){authFailCount++;if(authFailCount>=5){authLockUntil=Date.now()+30000;authFailCount=0}bad('Senha do professor incorreta')}
+      }
+      authFailCount=0;profSession=true;return{ok:1};
+    }
+    if(!profSession)bad('Sem permissão');
+    if(action==='create'){
+      const s=+d.size,size=[2,3,4].includes(s)?s:2,lbl=String(d.label||'').trim().slice(0,60),turma=String(d.turma||'').trim().slice(0,20);
+      const existing=((await db.ref(rp('rooms')).once('value')).val())||{};
+      const code=bNewCode(new Set(Object.keys(existing)));
+      await db.ref(rp('rooms/'+code)).set({size,status:'lobby',moves:0,byProf:true,last:'Sala criada pelo professor',...(lbl?{label:lbl}:{}),...(turma?{turma}:{})});
+      return{ok:1,code,slot:-1};
+    }
+    if(action==='createBatch'){
+      const total=+d.total;if(!Number.isInteger(total)||total<2||total>60)bad('Informe entre 2 e 60 alunos');
+      const s=+d.perTable,per=[2,3,4].includes(s)?s:4,baseLabel=String(d.label||'').trim().slice(0,45),turma=String(d.turma||'').trim().slice(0,20),sizes=[];
+      const count=Math.floor(total/per),rem=total%per;
+      if(rem===0){for(let i=0;i<count;i++)sizes.push(per)}else if(rem>=2){for(let i=0;i<count;i++)sizes.push(per);sizes.push(rem)}else{for(let i=0;i<count-1;i++)sizes.push(per);if(per===4)sizes.push(3,2);else if(per===3)sizes.push(2,2);else sizes.push(3)}
+      const existing=((await db.ref(rp('rooms')).once('value')).val())||{};
+      const used=new Set(Object.keys(existing)),up={},created=[];
+      sizes.forEach((sz,i)=>{const code=bNewCode(used);used.add(code);const label=`${baseLabel?baseLabel+' · ':''}Mesa ${i+1}`;up['rooms/'+code]={size:sz,status:'lobby',moves:0,byProf:true,last:'Sala criada pelo professor',label,...(turma?{turma}:{})};created.push({code,size:sz,label,turma})});
+      await db.ref(rootNode).update(up);
+      return{ok:1,created};
+    }
+    if(action==='close'){const c=C(d.code);await db.ref(rootNode).update({['rooms/'+c]:null,['hands/'+c]:null,['secret/'+c]:null});return{ok:1}}
+    if(action==='closeEnded'){
+      const rooms=((await db.ref(rp('rooms')).once('value')).val())||{};const up={};
+      Object.entries(rooms).forEach(([c,r])=>{if(r&&r.status==='ended'){up['rooms/'+c]=null;up['hands/'+c]=null;up['secret/'+c]=null}});
+      if(Object.keys(up).length)await db.ref(rootNode).update(up);
+      return{ok:1,closed:Object.keys(up).length/3};
+    }
+    if(action==='newRound'){
+      const c=C(d.code),r=(await db.ref(rp('rooms/'+c)).once('value')).val();if(!r)bad('Sala não encontrada');
+      const pCount=Object.keys(r.players||{}).length,R=k=>'rooms/'+c+'/'+k;
+      const up={['hands/'+c]:null,[R('winner')]:null,[R('winPts')]:null,[R('ranked')]:null,[R('counts')]:null,[R('melded')]:null,[R('table')]:null,[R('poolCount')]:null,[R('turn')]:null,[R('txBusy')]:null,[R('txAt')]:null};
+      if(pCount===r.size){Object.assign(up,{['secret/'+c+'/pool']:JSON.stringify(bShuffle([...Array(106).keys()])),[R('status')]:'dealing',[R('dturn')]:0,[R('taken')]:'[]',[R('moves')]:(r.moves||0)+1,[R('last')]:'Nova rodada iniciada pelo professor'})}
+      else{Object.assign(up,{['secret/'+c]:null,[R('status')]:'lobby',[R('dturn')]:null,[R('taken')]:null,[R('moves')]:0,[R('last')]:'Sala reiniciada pelo professor'})}
+      await db.ref(rootNode).update(up);
+      return{ok:1,status:pCount===r.size?'dealing':'lobby'};
+    }
+    if(action==='renameRank'){
+      const tk=normTurmaKey(d.tk),oldPk=String(d.oldPk||''),newName=cleanName(d.newName);
+      if(!hasSurname(newName))bad('Digite Nome e Sobrenome válidos');
+      const curMap=((await db.ref(rp('ranking/'+tk)).once('value')).val())||{};
+      const src=curMap[oldPk];if(!src)bad('Registro não encontrado');
+      const newPk=normPlayerKey(newName),up={};let merged=false;
+      if(newPk===oldPk){up['ranking/'+tk+'/'+oldPk]={...src,name:newName,updatedAt:Date.now()}}
+      else{
+        const dst=curMap[newPk];
+        if(dst){merged=true;up['ranking/'+tk+'/'+newPk]={...dst,name:newName,wins:(dst.wins||0)+(src.wins||0),games:(dst.games||0)+(src.games||0),points:(dst.points||0)+(src.points||0),updatedAt:Date.now()}}
+        else{up['ranking/'+tk+'/'+newPk]={...src,name:newName,updatedAt:Date.now()}}
+        up['ranking/'+tk+'/'+oldPk]=null;
+      }
+      await db.ref(rootNode).update(up);
+      return{ok:1,merged};
+    }
+    if(action==='deleteRank'){
+      const tk=normTurmaKey(d.tk),pk=String(d.pk||'');
+      await db.ref(rp('ranking/'+tk+'/'+pk)).remove();
+      return{ok:1};
+    }
+    if(action==='clearRanking'){
+      const tk=String(d.tk||'');
+      if(tk==='__all__')await db.ref(rp('ranking')).remove();
+      else await db.ref(rp('ranking/'+normTurmaKey(tk))).remove();
+      return{ok:1};
+    }
+    if(action==='rankRoom'){
+      const c=C(d.code),r=(await db.ref(rp('rooms/'+c)).once('value')).val();if(!r)bad('Sala não encontrada');
+      if(r.status!=='ended')bad('A partida ainda não terminou');
+      if(r.ranked)bad('Esta partida já foi contabilizada no ranking');
+      const players=Object.values(r.players||{}).filter(p=>p&&p.name);
+      if(!players.length)bad('Nenhum jogador encontrado na mesa');
+      const tk=normTurmaKey(r.turma);
+      const [allHandsVal,curRkVal]=await Promise.all([db.ref(rp('hands/'+c)).once('value').then(s=>s.val()||{}),db.ref(rp('ranking/'+tk)).once('value').then(s=>s.val()||{})]);
+      const winP=players.find(p=>cleanName(p.name)===cleanName(r.winner))||players.find(p=>J(allHandsVal[p.uid]).length===0);
+      if(!winP)bad('Não foi possível identificar o vencedor');
+      let winPts=0;
+      players.forEach(p=>{if(p.uid!==winP.uid)winPts+=J(allHandsVal[p.uid]).reduce((a,id)=>a+tileScore(id),0)});
+      const R=k=>'rooms/'+c+'/'+k,up={[R('winPts')]:winPts,[R('ranked')]:true,[R('last')]:`${r.winner||winP.name} venceu (+${winPts} pts)!`};
+      players.forEach(p=>{
+        const pk=normPlayerKey(p.name),cur=curRkVal[pk]||{name:cleanName(p.name),turma:r.turma||'',wins:0,games:0,points:0};
+        const isWin=p.uid===winP.uid;
+        up['ranking/'+tk+'/'+pk]={name:cur.name||cleanName(p.name),turma:r.turma||'',wins:(cur.wins||0)+(isWin?1:0),games:(cur.games||0)+1,points:(cur.points||0)+(isWin?winPts:0),updatedAt:Date.now()};
+      });
+      await db.ref(rootNode).update(up);
+      return{ok:1,winPts,winner:winP.name};
+    }
+    if(action==='skipTurn'){
+      const c=C(d.code),r=(await db.ref(rp('rooms/'+c)).once('value')).val();if(!r)bad('Sala não encontrada');
+      const R=k=>'rooms/'+c+'/'+k;
+      if(r.status==='playing'){
+        const curP=(r.players&&r.players['p'+r.turn]||{}).name||'Aluno';
+        await db.ref(rootNode).update({[R('turn')]:(r.turn+1)%r.size,[R('moves')]:(r.moves||0)+1,[R('last')]:`⏭️ Vez de ${curP} avançada pelo professor`,[R('txBusy')]:null,[R('txAt')]:null});
+        return{ok:1};
+      }
+      if(r.status==='dealing'){
+        const p=r.players&&r.players['p'+r.dturn];if(!p)bad('Jogador da vez não encontrado');
+        const deck=J((await db.ref(rp('secret/'+c+'/pool')).once('value')).val());if(!deck.length)bad('Monte não disponível');
+        const taken=J(r.taken),avail=[];
+        for(let i=0;i<106;i++)if(!taken.includes(i))avail.push(i);
+        const idx=bShuffle(avail).slice(0,14),all=[...taken,...idx];
+        const up={['hands/'+c+'/'+p.uid]:JSON.stringify(idx.map(i=>deck[i])),[R('taken')]:JSON.stringify(all),[R('counts/p'+r.dturn)]:14,[R('dturn')]:r.dturn+1,[R('last')]:`⏭️ Peças de ${p.name} sorteadas pelo professor`,[R('txBusy')]:null,[R('txAt')]:null};
+        if(r.dturn+1===r.size){
+          const rest=deck.filter((_,i)=>!all.includes(i));
+          Object.assign(up,{['secret/'+c+'/pool']:JSON.stringify(rest),[R('poolCount')]:rest.length,[R('status')]:'playing',[R('turn')]:0,[R('moves')]:1,[R('table')]:'[]',[R('melded')]:{p0:0,p1:0,p2:0,p3:0},[R('last')]:'Partida iniciada'});
+        }
+        await db.ref(rootNode).update(up);
+        return{ok:1};
+      }
+      bad('Só é possível pular a vez durante uma partida ativa');
+    }
+    bad('Ação inválida');
+  }catch(e){throw fbErr(e)}
+}
+async function apiExec(action,d){
+  const tok=auth&&auth.currentUser?await auth.currentUser.getIdToken():'';
+  const r=await fetch('/api/game',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({...(d||{}),action,token:tok})});
+  const j=await r.json().catch(()=>({}));
+  if(!r.ok||!j.ok)throw new Error(j.error||'Erro no servidor');
+  if(j.token&&auth&&auth._isSrv)auth._tok=j.token;
+  return j;
+}
+function makeLocalServerDb(token){
+  return{
+    ref(p){
+      const norm=String(p||'').replace(/^\/+|\/+$/g,'');
+      return{
+        on(ev,cb,errCb){
+          if(ev!=='value')return;
+          this.off();
+          if(typeof EventSource!=='undefined'){
+            const es=new EventSource(`/api/local/stream?path=${encodeURIComponent(norm)}&token=${encodeURIComponent(token)}`);
+            es.onmessage=e=>{try{const v=JSON.parse(e.data);cb({val:()=>v})}catch(err){}};
+            es.onerror=()=>{if(es.readyState===EventSource.CLOSED&&errCb)errCb(new Error('Conexão encerrada'))};
+            activeSubs.set(norm,()=>es.close());
+          }else{
+            let closed=false,last='__init__';
+            const pull=async()=>{if(closed)return;try{const r=await fetch(`/api/local/rtdb?path=${encodeURIComponent(norm)}&token=${encodeURIComponent(token)}`);const j=await r.json();if(!r.ok)throw new Error(j.error||'Sem permissão');const s=JSON.stringify(j.val);if(s!==last){last=s;cb({val:()=>j.val})}}catch(e){if(errCb)errCb(e)}};
+            pull();const tm=setInterval(pull,1200);
+            activeSubs.set(norm,()=>{closed=true;clearInterval(tm)});
+          }
+        },
+        off(){const stop=activeSubs.get(norm);if(stop){stop();activeSubs.delete(norm)}},
+        async once(){
+          const r=await fetch(`/api/local/rtdb?path=${encodeURIComponent(norm)}&token=${encodeURIComponent(token)}`);
+          const j=await r.json();if(!r.ok)throw new Error(j.error||'Sem permissão');
+          return{val:()=>j.val};
+        }
+      };
+    }
+  };
+}
+let _readyP=null;
+async function initApp(){
+  let storedUid='';try{storedUid=sessionStorage.getItem('rk_uid')||''}catch(e){}
+  const host=(location.hostname||'').toLowerCase();
+  if(location.protocol!=='file:'&&!host.endsWith('.github.io')){
+    try{
+      const cfgRes=await fetch('/api/config',{cache:'no-store'});
+      if(cfgRes.ok&&(cfgRes.headers.get('content-type')||'').includes('application/json')){
+        const cfg=await cfgRes.json();
+        if(cfg&&cfg.serverGame){
+          rootNode=String(cfg.rootNode??'rummikub').replace(/^\/+|\/+$/g,'');
+          if(cfg.mode==='firebase'){
+            const fbCfg=cfg.config||FIREBASE_CONFIG;
+            if(!fbCfg||!fbCfg.databaseURL)throw new Error('Configuração do Firebase ausente');
+            if(!firebase.apps.length)firebase.initializeApp(fbCfg);
+            db=firebase.database();
+            let uid='';
+            try{
+              const fa=firebase.auth();
+              try{if(fa.setPersistence&&firebase.auth.Auth&&firebase.auth.Auth.Persistence)await fa.setPersistence(firebase.auth.Auth.Persistence.SESSION)}catch(e){}
+              let cred={user:fa.currentUser};
+              if(!cred.user)cred=await fa.signInAnonymously();
+              if(cred&&cred.user&&cred.user.uid){uid=cred.user.uid;auth=fa;isSrvAuth=false}
+            }catch(e){}
+            if(!uid){
+              const sr=await fetch('/api/game',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({action:'session',uid:storedUid})});
+              const sj=await sr.json().catch(()=>({}));
+              if(!sr.ok||!sj.ok||!sj.token){const fe=new Error((sj&&sj.error)||'Falha ao iniciar sessão segura no servidor');fe._fatalAuth=true;throw fe}
+              uid=sj.uid;isSrvAuth=true;
+              auth={_isSrv:true,_tok:sj.token,currentUser:{uid,async getIdToken(){return auth._tok}}};
+            }
+            try{sessionStorage.setItem('rk_uid',uid)}catch(e){}
+            isServerMode=true;isFirebaseDirect=false;isBrowserLocal=false;
+            setSyncLbl('servidor seguro');
+            return{mode:'server-firebase',rootNode};
+          }
+          if(cfg.mode==='local'){
+            const ar=await fetch('/api/local/auth',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({uid:storedUid})});
+            const aj=await ar.json();if(!ar.ok||!aj.token)throw new Error(aj.error||'Erro na autenticação local');
+            try{sessionStorage.setItem('rk_uid',aj.uid)}catch(e){}
+            isSrvAuth=false;
+            auth={currentUser:{uid:aj.uid,async getIdToken(){return aj.token}},async signInAnonymously(){return{user:this.currentUser}}};
+            db=makeLocalServerDb(aj.token);
+            isServerMode=true;isFirebaseDirect=false;isBrowserLocal=false;
+            setSyncLbl('servidor local');
+            return{mode:'server-local',rootNode};
+          }
+        }
+      }
+    }catch(e){
+      if(e&&e._fatalAuth)throw e;
+      if(/Anônimo|autenticar|Firebase/i.test(String(e&&e.message)))throw e;
+    }
+  }
+  if(typeof firebase!=='undefined'&&FIREBASE_CONFIG&&FIREBASE_CONFIG.databaseURL){
+    if(!firebase.apps.length)firebase.initializeApp(FIREBASE_CONFIG);
+    db=firebase.database();
+    let uid=storedUid||('prof_'+Math.random().toString(16).slice(2,10)+Date.now().toString(16).slice(-4));
+    try{const res=await firebase.auth().signInAnonymously();if(res&&res.user&&res.user.uid)uid=res.user.uid}catch(e){}
+    try{sessionStorage.setItem('rk_uid',uid)}catch(e){}
+    auth={currentUser:{uid,async getIdToken(){return uid}},async signInAnonymously(){return{user:this.currentUser}}};
+    isServerMode=false;isFirebaseDirect=true;isBrowserLocal=false;setSyncLbl('Firebase online');
+    return{mode:'firebase',rootNode};
+  }
+  isServerMode=false;isFirebaseDirect=false;isBrowserLocal=true;setSyncLbl('offline (mesmo navegador)');
+  if($('offlineBanner'))$('offlineBanner').hidden=false;
+  const uid=storedUid||('anon_'+Math.random().toString(16).slice(2,10)+Date.now().toString(16).slice(-4));
+  try{sessionStorage.setItem('rk_uid',uid)}catch(e){}
+  auth={currentUser:{uid,async getIdToken(){return uid}},async signInAnonymously(){return{user:this.currentUser}}};
+  db={ref(p){const norm=String(p||'').replace(/^\/+|\/+$/g,'');return{on(ev,cb,errCb){if(ev!=='value')return;this.off();let closed=false,last='__init__';const pull=()=>{if(closed)return;if(!bCanRead(norm,uid)){this.off();if(errCb)errCb(new Error('Sem permissão'));return}const val=bGetPath(bRead(),norm),s=JSON.stringify(val);if(s!==last){last=s;cb({val:()=>val})}};pull();const tm=setInterval(pull,1000);const onS=e=>{if(!e.key||e.key===bKey())pull()};const onB=()=>pull();window.addEventListener('storage',onS);if(syncBC)syncBC.addEventListener('message',onB);activeSubs.set(norm,()=>{closed=true;clearInterval(tm);window.removeEventListener('storage',onS);if(syncBC)syncBC.removeEventListener('message',onB)})},off(){const stop=activeSubs.get(norm);if(stop){stop();activeSubs.delete(norm)}},async once(){if(!bCanRead(norm,uid))throw new Error('Sem permissão');return{val:()=>bGetPath(bRead(),norm)}}}}};
+  return{mode:'browser',rootNode};
+}
+function ensureReady(){if(!_readyP)_readyP=initApp().catch(e=>{_readyP=null;throw e});return _readyP}
+function showToast(txt,type='ok'){const t=$('toast');t.textContent=txt;t.className='toast'+(type==='error'?' error':type==='winner'?' winner':'');t.style.display='block';clearTimeout(t._tm);t._tm=setTimeout(()=>t.style.display='none',4000)}
+function confetti(){const c=document.createElement('div');c.className='confetti-container';document.body.append(c);const cols=['#ff6b6b','#ffd93d','#6bcb77','#4d96ff','#d4a373'];for(let i=0;i<70;i++){const d=document.createElement('div');d.className='confetti';d.style.left=Math.random()*100+'%';d.style.background=cols[i%cols.length];d.style.width=d.style.height=(Math.random()*8+5)+'px';d.style.animationDuration=(Math.random()*2+2)+'s';c.append(d)}setTimeout(()=>c.remove(),4500)}
+let confirmCb=null;
+function openConfirm(icon,title,text,btnLabel,cb){$('mcIcon').textContent=icon;$('mcTitle').textContent=title;$('mcText').textContent=text;$('mcOk').textContent=btnLabel;confirmCb=cb;$('modalConfirm').classList.add('active')}
+function closeConfirm(){$('modalConfirm').classList.remove('active');confirmCb=null}
+$('mcOk').onclick=()=>{const fn=confirmCb;closeConfirm();if(fn)fn()};
+function openPedagogico(){$('modalPedagogico').classList.add('active')}
+function closePedagogico(){$('modalPedagogico').classList.remove('active')}
+function setPedTab(t){$('tab-jogo').classList.toggle('active',t==='jogo');$('tab-bncc').classList.toggle('active',t==='bncc');$('pane-jogo').classList.toggle('active',t==='jogo');$('pane-bncc').classList.toggle('active',t==='bncc')}
+async function call(action,d){
+  await ensureReady();
+  if(isServerMode)return apiExec(action,d);
+  if(isFirebaseDirect)return fbExec(action,d);
+  return bExec(action,d,auth.currentUser.uid);
+}
+function val(s){const L=s.length;if(L<3)return 0;const Q=s.filter(t=>t.n);if(!Q.length)return 0;if(L<=4&&Q.every(t=>t.n==Q[0].n)&&new Set(Q.map(t=>t.c)).size==Q.length)return Q[0].n*L;if(L<=13&&Q.every(t=>t.c==Q[0].c)){const ns=Q.map(t=>t.n);if(new Set(ns).size==ns.length){const mn=Math.min(...ns),mx=Math.max(...ns),lo=Math.max(1,mx-L+1),hi=Math.min(mn,14-L);if(lo<=hi)return 1}}return 0}
+
+let profAuthed=0,R=null,AH={},code='',ref=null,hr=null,wonOnce=0,profRankCache={},renameCtx=null,profSetupMode=false;
+function showProfView(w){$('prof').hidden=w==='watch';$('watch').hidden=w!=='watch'}
+async function initProfAuth(){
+  try{
+    await ensureReady();
+    let hasAuth=false;
+    if(isServerMode){const st=await call('authStatus',{role:'prof'});hasAuth=Boolean(st&&st.configured)}
+    else if(isFirebaseDirect){hasAuth=Boolean((await db.ref(rp('meta/profAuth')).once('value')).val())}
+    else{hasAuth=Boolean((bRead().meta||{}).profAuth)}
+    profSetupMode=!hasAuth;
+    if($('profAuthTitle'))$('profAuthTitle').textContent=profSetupMode?'🔐 Configurar Senha do Professor (1º Acesso)':'🔐 Acesso do Professor';
+    if($('profAuthHint')){$('profAuthHint').hidden=!profSetupMode;$('profAuthHint').textContent='Crie uma senha própria (mín. 6 caracteres) para proteger mesas e ranking. Ela será salva em hash criptografado.'}
+    if($('ppinLbl'))$('ppinLbl').textContent=profSetupMode?'Crie sua senha':'Senha de acesso';
+    if($('ppin'))$('ppin').placeholder=profSetupMode?'Mínimo 6 caracteres':'Digite sua senha';
+    if($('ppin2Wrap'))$('ppin2Wrap').hidden=!profSetupMode;
+    if($('profAuthBtn'))$('profAuthBtn').textContent=profSetupMode?'Definir Senha e Entrar':'Entrar';
+  }catch(e){if($('pmsg')&&e&&e.message)$('pmsg').textContent=e.message}
+}
+async function authProf(){
+  const pin=$('ppin').value,pin2=$('ppin2')?$('ppin2').value:'';
+  if(!pin){$('pmsg').textContent='Digite a senha do professor';return}
+  $('pmsg').textContent='';
+  try{
+    await call('prof',{role:'prof',pin,pin2});
+    await auth.currentUser.getIdToken(true);
+    profAuthed=1;$('ppin').value='';if($('ppin2'))$('ppin2').value='';
+    $('prof-auth').hidden=1;$('prof-panel').hidden=0;subRooms();subRanking();
+    showToast(profSetupMode?'🔐 Senha configurada e painel liberado!':'✅ Painel do Professor liberado!');
+  }catch(e){$('pmsg').textContent=e.message;await initProfAuth()}
+}
+function subRanking(){
+  db.ref(rp('ranking')).off();
+  db.ref(rp('ranking')).on('value',s=>{profRankCache=s.val()||{};renderProfRanking()},err=>{const e=fbErr(err);if($('profRanking'))$('profRanking').innerHTML=`<p class="err-text">${escHtml(e.message)}</p>`;showToast(e.message,'error')});
+}
+function syncProfRankTurma(){
+  const sel=$('rkTurma'),pt=$('pturma');
+  if(!sel)return;
+  const val=pt&&pt.value?pt.value:'__all__';
+  if([...sel.options].some(o=>o.value===val))sel.value=val;
+  renderProfRanking();
+}
+function renderProfRanking(){
+  const sel=$('rkTurma'),box=$('profRanking');if(!sel||!box)return;
+  const curVal=sel.value||'__all__';
+  const extra=Object.keys(profRankCache||{}).filter(k=>k!=='avulsa'&&!MAPA_SALAS[k]);
+  const opts=[['__all__','Todas as turmas'],...Object.entries(MAPA_SALAS),...extra.map(k=>[k,k]),['avulsa','Mesas avulsas']];
+  sel.innerHTML=opts.map(([k,lbl])=>`<option value="${escHtml(k)}">${escHtml(lbl)}</option>`).join('');
+  sel.value=opts.some(([k])=>k===curVal)?curVal:'__all__';
+  const chosen=sel.value,rows=[];
+  const keys=chosen==='__all__'?Object.keys(profRankCache||{}):[chosen];
+  keys.forEach(tk=>{
+    Object.entries((profRankCache||{})[tk]||{}).forEach(([pk,entry])=>{if(entry&&entry.name)rows.push({...entry,tk,pk})});
+  });
+  rows.sort((a,b)=>(b.wins||0)-(a.wins||0)||(b.points||0)-(a.points||0)||(a.games||0)-(b.games||0)||String(a.name).localeCompare(String(b.name),'pt-BR'));
+  if(!rows.length){box.innerHTML='<p style="color:var(--muted);font-style:italic;padding:8px 0">Nenhum aluno pontuado neste filtro ainda.</p>';return}
+  box.innerHTML='';
+  const list=document.createElement('div');list.className='rk-list';
+  rows.forEach((row,i)=>{
+    const d=document.createElement('div');d.className='rk-row'+(i===0?' top1':'');
+    const medal=i===0?'🥇':i===1?'🥈':i===2?'🥉':`${i+1}º`;
+    const tName=row.tk==='avulsa'?'Avulsa':(MAPA_SALAS[row.tk]||row.tk);
+    d.innerHTML=`<div class="rk-left"><span class="rk-pos">${medal}</span><div><strong style="color:var(--cream)">${escHtml(row.name)}</strong> <span class="status-pill">${escHtml(tName)}</span><div style="font-size:.82rem;color:var(--muted);margin-top:2px">🏆 ${row.wins||0} vitória(s) · ⭐ ${row.points||0} pts · 🎮 ${row.games||0} jogo(s)</div></div></div>`;
+    const acts=document.createElement('div');acts.style.display='flex';acts.style.gap='6px';acts.style.flexWrap='wrap';
+    const rn=document.createElement('button');rn.className='btn btn-sm btn-blue';rn.textContent='✏️ Renomear';rn.onclick=()=>openRename(row.tk,row.pk,row.name);
+    const del=document.createElement('button');del.className='btn btn-sm btn-danger';del.textContent='🗑️ Excluir';
+    del.onclick=()=>openConfirm('🗑️','Remover do Ranking',`Remover "${row.name}" do ranking de ${tName}?`,'Remover',async()=>{try{await call('deleteRank',{tk:row.tk,pk:row.pk});showToast('Registro removido do ranking.')}catch(e){showToast(e.message,'error')}});
+    acts.append(rn,del);d.append(acts);list.append(d);
+  });
+  box.append(list);
+}
+function openRename(tk,pk,curName){
+  renameCtx={tk,oldPk:pk};
+  const tName=tk==='avulsa'?'Mesas avulsas':(MAPA_SALAS[tk]||tk);
+  $('rnDesc').textContent=`Turma: ${tName}. Se já existir outro aluno com o mesmo nome corrigido, as vitórias e pontos serão somados automaticamente.`;
+  $('rnInput').value=curName;$('modalRename').classList.add('active');
+  setTimeout(()=>$('rnInput').focus(),40);
+}
+function closeRename(){$('modalRename').classList.remove('active');renameCtx=null}
+async function submitRename(){
+  if(!renameCtx)return;
+  const newName=$('rnInput').value;
+  try{const j=await call('renameRank',{...renameCtx,newName});closeRename();showToast(j.merged?'🔗 Registros unificados com sucesso!':'✏️ Nome atualizado no ranking!')}
+  catch(e){showToast(e.message,'error')}
+}
+function clearProfRanking(){
+  const tk=($('rkTurma')&&$('rkTurma').value)||'__all__';
+  const lbl=tk==='__all__'?'TODAS AS TURMAS':(tk==='avulsa'?'Mesas avulsas':(MAPA_SALAS[tk]||tk));
+  openConfirm('🧹','Zerar Ranking',`Deseja apagar permanentemente o ranking de "${lbl}"?`,'Zerar',async()=>{try{await call('clearRanking',{tk});showToast('🧹 Ranking zerado!')}catch(e){showToast(e.message,'error')}});
+}
+if($('pturma'))$('pturma').addEventListener('change',syncProfRankTurma);
+function subRooms(){
+  db.ref(rp('rooms')).off();
+  db.ref(rp('rooms')).on('value',s=>{
+    const v=s.val()||{},entries=Object.entries(v).sort((a,b)=>(a[1].label||'').localeCompare(b[1].label||'','pt-BR',{numeric:true})||a[0].localeCompare(b[0]));
+    let cLobby=0,cPlay=0,cEnd=0;
+    entries.forEach(([,r])=>{if(r.status==='lobby')cLobby++;else if(r.status==='ended')cEnd++;else cPlay++});
+    $('pstats').innerHTML=`<div class="info-item"><div class="label">Total de Mesas</div><div class="value">${entries.length}</div></div><div class="info-item"><div class="label">Em Espera</div><div class="value">${cLobby}</div></div><div class="info-item"><div class="label">Em Andamento</div><div class="value">${cPlay}</div></div><div class="info-item"><div class="label">Finalizadas</div><div class="value">${cEnd}</div></div>`;
+    const L=$('pl');L.innerHTML=entries.length?'':'<p style="color:var(--muted);font-style:italic;padding:12px 0">Nenhuma mesa aberta no momento.</p>';
+    const stLbl={lobby:'⏳ Aguardando',dealing:'🎴 Escolhendo peças',playing:'🟢 Jogando',ended:'🔴 Finalizada'};
+    entries.forEach(([c,r])=>{
+      const b=document.createElement('div');b.className='ri';if(r.status==='ended')b.style.borderColor='rgba(255,217,61,0.45)';
+      const names=Object.values(r.players||{}).map(p=>escHtml(p.name)).join(', ')||'sem alunos';
+      const winTxt=r.status==='ended'&&r.winner?` · 🏆 Vencedor: <strong style="color:var(--gold)">${escHtml(r.winner)}${typeof r.winPts==='number'?` (+${r.winPts} pts)`:''}</strong>`:'';
+      b.innerHTML=`<div><div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:4px"><span class="code-badge">${c}</span><span class="status-pill ${r.status}">${stLbl[r.status]||r.status}</span><strong style="color:var(--cream)">${escHtml(r.label||'Sala Rummikub')}</strong></div><div style="font-size:.85rem;color:var(--muted)">👥 ${Object.keys(r.players||{}).length}/${r.size} alunos (${names}) · ${escHtml(r.last||'')}${winTxt}</div></div>`;
+      const acts=document.createElement('div');acts.style.display='flex';acts.style.gap='6px';acts.style.flexWrap='wrap';
+      const a=document.createElement('button');a.className='btn btn-sm btn-green';a.textContent='👁️ Acompanhar';a.onclick=()=>watchRoom(c);
+      if(r.status==='ended'&&!r.ranked){
+        const rkBtn=document.createElement('button');rkBtn.className='btn btn-sm btn-gold';rkBtn.textContent='🏆 Contabilizar Ranking';rkBtn.onclick=()=>profRankRoom(c);
+        acts.append(rkBtn);
+      }
+      if(r.status==='playing'||r.status==='dealing'){
+        const skBtn=document.createElement('button');skBtn.className='btn btn-sm btn-blue';skBtn.textContent='⏭️ Pular Vez';skBtn.onclick=()=>profSkipTurn(c);
+        acts.append(skBtn);
+      }
+      const nr=document.createElement('button');nr.className='btn btn-sm btn-warn';nr.textContent='🔄 Nova Rodada';nr.onclick=()=>profNewRound(c);
+      const d=document.createElement('button');d.className='btn btn-sm btn-danger';d.textContent='🗑️ Encerrar';
+      d.onclick=()=>openConfirm('🗑️','Encerrar Mesa',`Deseja apagar permanentemente a mesa ${c}?`,'Encerrar',async()=>{try{await call('close',{code:c});showToast('Mesa '+c+' encerrada.')}catch(e){showToast(e.message,'error')}});
+      acts.append(a,nr,d);b.append(acts);L.append(b);
+    });
+  },err=>{const e=fbErr(err);$('pl').innerHTML=`<p class="err-text">${escHtml(e.message)}</p>`;showToast(e.message,'error')});
+}
+function copyLabLink(){const t=$('pturma').value,base=location.protocol==='file:'?'RAluno.html':`${location.origin}/RAluno.html`,url=t?`${base}?turma=${encodeURIComponent(t)}`:base;if(navigator.clipboard)navigator.clipboard.writeText(url).then(()=>showToast(location.protocol==='file:'?'📋 Para alunos em outros PCs, use o link de RAluno.html no seu GitHub Pages!':'📋 Link único dos alunos copiado!')).catch(()=>showToast('Endereço: '+url));else showToast('Endereço: '+url)}
+async function profRankRoom(c){try{const j=await call('rankRoom',{code:c});showToast(`🏆 Partida contabilizada! ${j.winner} (+${j.winPts} pts).`)}catch(e){showToast(e.message,'error')}}
+function profSkipTurn(c){openConfirm('⏭️','Pular Vez (Aluno Ausente)',`Avançar a vez na mesa ${c} caso o aluno da vez tenha fechado a aba ou saído?`,'Pular Vez',async()=>{try{await call('skipTurn',{code:c});showToast('⏭️ Vez avançada na mesa '+c+'.')}catch(e){showToast(e.message,'error')}})}
+function profNewRound(c){openConfirm('🔄','Iniciar Nova Rodada',`Reiniciar a mesa ${c} com os mesmos alunos e um novo monte de 106 peças?`,'Iniciar Nova Rodada',async()=>{try{await call('newRound',{code:c});showToast('🔄 Nova rodada iniciada na mesa '+c+'!')}catch(e){showToast(e.message,'error')}})}
+async function profCreate(){const t=$('pturma').value,lbl=t?(MAPA_SALAS[t]||t):'';try{const j=await call('create',{empty:true,size:+$('psz').value,turma:t,label:lbl});$('pinfo').textContent=`✅ Mesa ${j.code} criada! Os alunos já podem clicar nela direto no Painel do Aluno.`;showToast(`Mesa ${j.code} criada!`)}catch(e){showToast(e.message,'error')}}
+async function profBatchCreate(){const total=+$('ptotal').value,per=+$('psz').value,t=$('pturma').value,lbl=t?(MAPA_SALAS[t]||t):'';try{const j=await call('createBatch',{total,perTable:per,turma:t,label:lbl});$('pinfo').textContent=`✅ ${j.created.length} mesas abertas para ${total} alunos${lbl?' ('+lbl+')':''}! Os alunos já veem todas no Painel do Aluno — não precisa enviar links.`;showToast(`🏫 ${j.created.length} mesas abertas para a turma!`)}catch(e){showToast(e.message,'error')}}
+async function closeEnded(){try{const j=await call('closeEnded',{});showToast(j.closed?`${j.closed} mesa(s) encerrada(s) removida(s).`:'Nenhuma mesa finalizada para limpar.')}catch(e){showToast(e.message,'error')}}
+function watchRoom(c){
+  db.ref(rp('rooms')).off();db.ref(rp('ranking')).off();code=c;R=null;AH={};wonOnce=0;showProfView('watch');
+  let lastHandKey='';
+  if(isSrvAuth){
+    let stopped=false,inFlight=null;
+    const syncHands=async()=>{if(stopped)return;if(inFlight)return inFlight;inFlight=apiExec('readHand',{code:c,all:true}).then(j=>{if(!stopped&&j&&j.exists){AH=j.hands||{};if(R)paintWatch()}}).catch(()=>{}).finally(()=>{inFlight=null});return inFlight};
+    const tm=setInterval(syncHands,2500);
+    hr={off(){stopped=true;clearInterval(tm)},sync:syncHands};
+    syncHands();
+  }else{
+    hr=db.ref(rp('hands/'+c));
+    hr.on('value',s=>{AH=s.val()||{};if(R)paintWatch()},()=>{});
+  }
+  ref=db.ref(rp('rooms/'+c));
+  ref.on('value',s=>{
+    R=s.val();
+    if(!R){showToast('Mesa encerrada.','error');return backToProf()}
+    if(isSrvAuth&&hr&&hr.sync){
+      const hk=[R.status,R.moves,R.dturn,(R.taken||'').length,JSON.stringify(R.counts||{})].join('|');
+      if(hk!==lastHandKey){lastHandKey=hk;hr.sync()}
+    }
+    paintWatch();
+  },err=>{showToast(fbErr(err).message,'error');backToProf()});
+}
+function backToProf(){ref&&ref.off();hr&&hr.off();R=null;AH={};showProfView('prof');if(profAuthed){subRooms();subRanking()}}
+function exitProf(){db.ref(rp('rooms')).off();db.ref(rp('ranking')).off();ref&&ref.off();hr&&hr.off()}
+const disp=s=>{
+  const Q=s.filter(t=>t.n),J=s.filter(t=>!t.n);
+  if(!Q.length)return s;
+  if(Q.length>1&&new Set(Q.map(t=>t.c)).size>1)return[...Q.sort((a,b)=>a.c-b.c),...J];
+  const qs=[...Q].sort((a,b)=>a.n-b.n);
+  if(!J.length)return qs;
+  const mn=qs[0].n,mx=qs[qs.length-1].n;
+  if(new Set(qs.map(t=>t.n)).size!==qs.length||mx-mn+1>s.length)return s;
+  const lead=Math.max(0,s.findIndex(t=>t.n)),out=[],jr=[...J];
+  for(let i=0;i<qs.length;i++){
+    if(i>0){const gap=qs[i].n-qs[i-1].n-1;for(let g=0;g<gap&&jr.length;g++)out.push(jr.pop())}
+    out.push(qs[i]);
+  }
+  let frontUsed=0;
+  while(jr.length&&frontUsed<lead&&mn-frontUsed-1>=1){out.unshift(jr.pop());frontUsed++}
+  let endUsed=0;
+  while(jr.length&&mx+endUsed+1<=13){out.push(jr.pop());endUsed++}
+  while(jr.length)out.unshift(jr.pop());
+  return out;
+};
+function jokerHints(ord){
+  const Q=ord.filter(t=>t.n),cols=new Set(Q.map(t=>t.c));
+  if(!Q.length)return[];
+  if(ord.length<=4&&Q.length>1&&cols.size>1){
+    const mc=Q.length===3?[0,1,2,3].find(c=>!cols.has(c)):-1,c=mc>=0?COL[mc]:'#7b2fbf',n=Q[0].n;
+    return ord.map(t=>t.n?null:{n,c});
+  }
+  const k0=ord.findIndex(t=>t.n),c=COL[ord[k0].c],n0=ord[k0].n;
+  return ord.map((t,i)=>t.n?null:{n:n0+(i-k0),c});
+}
+function tileEl(t,hint){
+  const d=document.createElement('div');
+  d.className='t';
+  d.style.color=t.n?COL[t.c]:'#7b2fbf';
+  if(!t.n&&hint){
+    const w=document.createElement('span');w.className='t-j';
+    const ic=document.createElement('span');ic.textContent='☺';
+    const sb=document.createElement('small');sb.className='t-sub';sb.style.color=hint.c;sb.textContent='='+hint.n;
+    w.append(ic,sb);d.append(w);d.title=`Coringa representando ${hint.n}`;
+  }else{
+    d.textContent=t.n||'☺';
+  }
+  return d;
+}
+function paintWatch(){
+  const ps=Object.values(R.players||{});$('gameCode').textContent=code;if(R.status!=='ended')wonOnce=0;
+  if(R.status==='lobby'){$('poolBadge').textContent=`${ps.length}/${R.size} alunos`;$('infoPlayers').innerHTML=ps.map(p=>`<span class="p-chip">🧑‍🎓 ${escHtml(p.name)}</span>`).join('')||'<span style="color:var(--muted)">Aguardando alunos...</span>';$('msg').textContent=`⏳ Mesa aguardando alunos (${ps.length}/${R.size})`;$('table').classList.remove('deal');$('table').innerHTML='<p style="color:var(--muted);padding:12px">Nenhum conjunto baixado ainda.</p>';$('rack').innerHTML='';$('pwatchctl').hidden=true;return}
+  if(R.status==='dealing'){const taken=new Set(J(R.taken)),who=(R.players['p'+R.dturn]||{}).name||'';const tb=$('table');tb.innerHTML='';tb.classList.add('deal');for(let i=0;i<106;i++){const d=document.createElement('div');d.className='t deal-card'+(taken.has(i)?' deal-taken':'');d.textContent=taken.has(i)?'':'?';tb.append(d)}$('poolBadge').textContent=`Escolhas: ${Object.keys(R.counts||{}).length}/${R.size}`;$('infoPlayers').innerHTML=Object.keys(R.players||{}).map((k,i)=>`<span class="p-chip ${i==R.dturn?'active':''}">${i==R.dturn?'🎴 ':''}${escHtml(R.players[k].name)}</span>`).join('');$('msg').textContent=`👁️ Acompanhando · Vez de ${who} escolher 14 peças.`;$('rack').innerHTML='';$('pwatchctl').hidden=false;if($('btnWatchSkip'))$('btnWatchSkip').hidden=false;if($('btnWatchRank'))$('btnWatchRank').hidden=true;if($('btnWatchNewRound'))$('btnWatchNewRound').hidden=true;return}
+  const tb=$('table');tb.innerHTML='';tb.classList.remove('deal');J(R.table).map(s=>s.map(tileOf)).forEach(s=>{const ok=Boolean(val(s)),ord=disp(s),hints=ok?jokerHints(ord):[];const d=document.createElement('div');d.className='set'+(ok?'':' bad');ord.forEach((t,i)=>d.append(tileEl(t,hints[i])));tb.append(d)});
+  const rk=$('rack');rk.innerHTML='';Object.keys(R.players||{}).forEach(k=>{const h=J(AH[R.players[k].uid]).map(tileOf),row=document.createElement('div');row.className='pr';row.innerHTML=`<small>🧑‍🎓 ${escHtml(R.players[k].name)} (${h.length} peças)</small>`;const w=document.createElement('div');w.className='row';h.forEach(t=>w.append(tileEl(t)));row.append(w);rk.append(row)});
+  $('poolBadge').textContent=`Monte: ${R.poolCount??0}`;$('infoPlayers').innerHTML=Object.keys(R.players||{}).map((k,i)=>`<span class="p-chip ${i==R.turn&&R.status==='playing'?'active':''}">${i==R.turn&&R.status==='playing'?'▶ ':''}${escHtml(R.players[k].name)}: ${(R.counts||{})[k]??'?'}</span>`).join('');
+  if(R.status==='ended'){$('msg').textContent=`🎉 ${R.winner} venceu a partida${typeof R.winPts==='number'?` (+${R.winPts} pts)`:''}!`;if(!wonOnce){wonOnce=1;showToast(`🏆 ${R.winner} venceu${typeof R.winPts==='number'?` (+${R.winPts} pts)`:''}!`,'winner');confetti()}}else{$('msg').textContent=`👁️ Acompanhando · ${R.last||''}`}
+  $('pwatchctl').hidden=R.status==='lobby';
+  if($('btnWatchSkip'))$('btnWatchSkip').hidden=R.status!=='playing';
+  if($('btnWatchRank'))$('btnWatchRank').hidden=!(R.status==='ended'&&!R.ranked);
+  if($('btnWatchNewRound'))$('btnWatchNewRound').hidden=R.status!=='ended';
+}
+initProfAuth().then(()=>$('ppin').focus()).catch(()=>{});
+</script>
+</body>
+</html>

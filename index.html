@@ -1,0 +1,140 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Rummikub Educacional - Hub</title>
+<meta name="description" content="Rummikub Educacional em tempo real para sala de aula com escolha oculta das peças, mesas por turma e painel do professor.">
+<meta property="og:title" content="Rummikub Educacional - Hub">
+<meta property="og:description" content="Jogo pedagógico em tempo real para salas de aula e laboratórios escolares.">
+<style>
+*{margin:0;padding:0;box-sizing:border-box;font-family:'Segoe UI',Tahoma,Geneva,Verdana,sans-serif}
+:root{
+--bg1:#1a2f3a;--bg2:#0d1f26;--glass:rgba(255,255,255,0.05);--border:rgba(255,255,255,0.1);
+--cream:#f2e9d0;--gold:#ffd93d;--sand:#d4a373;--muted:#8aaab5;--text:#d4e3e8;
+padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)
+}
+body{background:linear-gradient(135deg,var(--bg1),var(--bg2));min-height:100vh;padding:20px;color:var(--text);display:flex;justify-content:center;align-items:center}
+.container{width:100%;max-width:520px;background:var(--glass);backdrop-filter:blur(12px);-webkit-backdrop-filter:blur(12px);border-radius:24px;padding:38px 28px;border:1px solid var(--border);box-shadow:0 20px 50px rgba(0,0,0,0.4);text-align:center}
+.hub-icon{font-size:4.2rem;margin-bottom:12px;display:inline-block;animation:float 3s ease-in-out infinite}
+@keyframes float{0%,100%{transform:translateY(0)}50%{transform:translateY(-8px)}}
+h1{font-size:2.2rem;font-weight:800;color:var(--gold);margin-bottom:8px;letter-spacing:.5px}
+.subtitle{color:var(--muted);font-size:.96rem;margin-bottom:28px;line-height:1.5}
+.btn-stack{display:flex;flex-direction:column;gap:12px}
+.btn{padding:15px 22px;border:none;border-radius:16px;font-weight:700;cursor:pointer;transition:all .2s;font-size:1.05rem;display:inline-flex;align-items:center;justify-content:center;gap:10px;box-shadow:0 4px 14px rgba(0,0,0,0.22);text-decoration:none;position:relative;width:100%}
+.btn:hover{transform:translateY(-2px);opacity:.95}
+.btn:active{transform:scale(.98)}
+.btn:disabled{opacity:.45;cursor:not-allowed;transform:none}
+.btn-gold{background:var(--sand);color:#1a2f3a}
+.btn-gold:hover{background:#e1b87a}
+.btn-dark{background:rgba(255,255,255,0.08);color:var(--cream);border:1px solid rgba(255,255,255,0.08)}
+.badge-tag{font-size:.74rem;padding:3px 9px;border-radius:10px;background:rgba(220,53,69,0.2);color:#ff8a8a;border:1px solid rgba(220,53,69,0.35);font-weight:700;position:absolute;right:18px}
+.toast{position:fixed;bottom:22px;left:50%;transform:translateX(-50%);background:#5a8f6c;color:#fff;padding:12px 24px;border-radius:28px;font-weight:700;box-shadow:0 10px 28px rgba(0,0,0,0.4);display:none;z-index:3000;max-width:92%;text-align:center}
+.toast.error{background:#dc3545}
+.modal-overlay{position:fixed;inset:0;background:rgba(10,20,26,0.84);backdrop-filter:blur(10px);display:none;justify-content:center;align-items:center;z-index:4000;padding:16px}
+.modal-overlay.active{display:flex}
+.modal-box{background:linear-gradient(145deg,#1a2f3a,#0d1f26);border-radius:22px;padding:28px;max-width:560px;width:100%;max-height:86vh;overflow-y:auto;border:2px solid rgba(212,163,115,0.28);box-shadow:0 24px 70px rgba(0,0,0,0.6);position:relative;text-align:left}
+.modal-close{position:absolute;top:16px;right:16px;background:rgba(255,255,255,0.08);border:none;color:var(--text);width:32px;height:32px;border-radius:50%;font-size:1.2rem;cursor:pointer}
+.modal-tabs{display:flex;gap:10px;border-bottom:2px solid rgba(255,255,255,0.06);margin:14px 0 18px}
+.modal-tab{padding:9px 14px;background:none;border:none;color:var(--muted);font-weight:700;cursor:pointer;font-size:.95rem;border-bottom:2px solid transparent;margin-bottom:-2px}
+.modal-tab.active{color:var(--sand);border-bottom-color:var(--sand)}
+.tab-pane{display:none;line-height:1.6;font-size:.93rem}
+.tab-pane.active{display:block}
+.step{display:flex;gap:12px;margin-bottom:13px}
+.step-num{background:var(--sand);color:#1a2f3a;width:24px;height:24px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-weight:800;font-size:.82rem;flex-shrink:0;margin-top:2px}
+.bncc-item{background:rgba(0,0,0,0.24);border:1px solid rgba(255,255,255,0.06);border-radius:12px;padding:13px;margin-bottom:10px}
+.bncc-code{display:inline-block;background:rgba(212,163,115,0.16);color:var(--sand);font-weight:800;font-size:.78rem;padding:2px 8px;border-radius:6px;margin-bottom:5px}
+[hidden]{display:none!important}
+@media (max-width:520px){.container{padding:26px 18px}.badge-tag{position:static;margin-left:6px}}
+</style>
+<script>
+(function(){
+  var q=new URLSearchParams(location.search);
+  if(q.get('sala')||q.get('turma')||q.get('aluno')){
+    location.replace('RAluno.html'+location.search);
+  }
+})();
+</script>
+</head>
+<body>
+
+<div class="container">
+  <div class="hub-icon">🀄</div>
+  <h1>Rummikub Educacional</h1>
+  <p class="subtitle">Jogo pedagógico em tempo real para salas de aula, com mesas organizadas por turma, escolha oculta das peças e acompanhamento ao vivo.</p>
+
+  <div class="btn-stack">
+    <a id="profHubBtn" href="RProfessor.html" class="btn btn-gold">🧑‍🏫 Painel do Professor</a>
+    <a href="RAluno.html" class="btn btn-dark">🧑‍🎓 Painel do Aluno</a>
+    <a id="adminHubBtn" href="RAdmin.html" class="btn btn-dark">⚙️ Admin Local <span class="badge-tag">PC Sócio</span></a>
+    <button class="btn btn-dark" onclick="openPedagogico()">📖 Regras &amp; BNCC</button>
+    <button id="devZipBtn" class="btn btn-dark" style="border-style:dashed;color:var(--muted);font-size:.92rem;padding:12px" onclick="downloadDevZip()" hidden>📦 Baixar Projeto (.zip) · DEV</button>
+  </div>
+  <p id="offlineNote" style="margin-top:16px;font-size:.82rem;color:var(--muted);line-height:1.45" hidden>🌐 <strong>Modo local / offline:</strong> funciona entre abas deste navegador. Para jogar pela internet sem trapaças no sorteio, publique o projeto na Vercel com Firebase Admin.</p>
+</div>
+
+<div id="toast" class="toast"></div>
+
+<div id="modalPedagogico" class="modal-overlay">
+  <div class="modal-box">
+    <button class="modal-close" onclick="closePedagogico()">×</button>
+    <h2 style="color:var(--cream);font-size:1.35rem">📖 Guia Pedagógico &amp; Regras</h2>
+    <p style="color:var(--muted);font-size:.85rem;margin-top:4px">Rummikub Educacional · Números, Padrões e Estratégia</p>
+    <div class="modal-tabs">
+      <button id="tab-jogo" class="modal-tab active" onclick="setPedTab('jogo')">🎮 Como Jogar</button>
+      <button id="tab-bncc" class="modal-tab" onclick="setPedTab('bncc')">📚 Alinhamento BNCC</button>
+    </div>
+    <div id="pane-jogo" class="tab-pane active">
+      <div class="step"><div class="step-num">1</div><div><strong>Escolha das 14 peças:</strong> No início da partida, cada jogador escolhe 14 posições secretas do monte. Os números só são revelados ao confirmar.</div></div>
+      <div class="step"><div class="step-num">2</div><div><strong>Sequência:</strong> 3 ou mais peças com números consecutivos da mesma cor (ex.: 4, 5, 6 azuis).</div></div>
+      <div class="step"><div class="step-num">3</div><div><strong>Trinca ou Quadra:</strong> 3 ou 4 peças com o mesmo número e cores diferentes (ex.: 7 preto, 7 azul, 7 vermelho).</div></div>
+      <div class="step"><div class="step-num">4</div><div><strong>Primeira jogada (30+ pontos):</strong> Na sua primeira jogada na mesa, baixe conjuntos novos usando apenas peças da mão cuja soma seja 30 pontos ou mais.</div></div>
+      <div class="step"><div class="step-num">5</div><div><strong>Coringa (☺) e Compra:</strong> O coringa substitui qualquer peça válida. Se não tiver jogada, clique em <em>Finalizar jogada</em> sem baixar peças para comprar uma do monte.</div></div>
+      <div class="step"><div class="step-num">6</div><div><strong>Vitória e Ranking (Regra Escolar):</strong> Vence quem zerar a mão primeiro, somando os pontos das peças que sobraram com os adversários (1 a 13 pelo número e 30 por coringa). Nesta versão digital educativa, <strong>não há pontuação negativa</strong> para os demais participantes (registra-se apenas a participação no ranking).</div></div>
+      <p style="margin-top:14px;padding-top:10px;border-top:1px solid rgba(255,255,255,0.08);font-size:.78rem;color:var(--muted);line-height:1.45">ℹ️ <strong>Crédito &amp; Uso Educacional:</strong> Adaptação digital gratuita e sem fins comerciais para uso escolar, inspirada no jogo clássico Rummikub® (criado por Ephraim Hertzano).</p>
+    </div>
+    <div id="pane-bncc" class="tab-pane">
+      <div class="bncc-item"><span class="bncc-code">EF01MA09 (1º Ano)</span><div>Organizar e ordenar objetos familiares ou representações por figuras, por meio de atributos, tais como cor, forma e medida.</div></div>
+      <div class="bncc-item"><span class="bncc-code">EF02MA09 (2º Ano)</span><div>Construir sequências de números naturais em ordem crescente ou decrescente a partir de um número qualquer, utilizando uma regularidade estabelecida.</div></div>
+      <div class="bncc-item"><span class="bncc-code">EF03MA10 (3º Ano)</span><div>Identificar regularidades em sequências ordenadas de números naturais, resultantes da realização de adições ou subtrações sucessivas, por um mesmo número, descrever uma regra de formação da sequência e determinar elementos faltantes ou seguintes.</div></div>
+      <div class="bncc-item"><span class="bncc-code">EF04MA03 (4º Ano)</span><div>Resolver e elaborar problemas com números naturais envolvendo adição e subtração, utilizando estratégias diversas, como cálculo, cálculo mental e algoritmos, além de fazer estimativas do resultado.</div></div>
+      <div class="bncc-item"><span class="bncc-code">EF05MA07 (5º Ano)</span><div>Resolver e elaborar problemas de adição e subtração com números naturais e com números racionais, cuja representação decimal seja finita, utilizando estratégias diversas, como cálculo por estimativa, cálculo mental e algoritmos.</div></div>
+    </div>
+  </div>
+</div>
+
+<script>
+const $=id=>document.getElementById(id);
+function showToast(txt,type='ok'){const t=$('toast');t.textContent=txt;t.className='toast'+(type==='error'?' error':'');t.style.display='block';clearTimeout(t._tm);t._tm=setTimeout(()=>t.style.display='none',4000)}
+function openPedagogico(){$('modalPedagogico').classList.add('active')}
+function closePedagogico(){$('modalPedagogico').classList.remove('active')}
+function setPedTab(t){$('tab-jogo').classList.toggle('active',t==='jogo');$('tab-bncc').classList.toggle('active',t==='bncc');$('pane-jogo').classList.toggle('active',t==='jogo');$('pane-bncc').classList.toggle('active',t==='bncc')}
+async function downloadDevZip(){
+  const btn=$('devZipBtn');if(btn)btn.disabled=true;
+  try{
+    showToast('📦 Gerando arquivo ZIP do projeto...');
+    const r=await fetch('/api/dev/export.zip');
+    if(!r.ok){const j=await r.json().catch(()=>({}));throw new Error(j.error||'Falha ao gerar ZIP')}
+    const blob=await r.blob(),url=URL.createObjectURL(blob),a=document.createElement('a');
+    a.href=url;a.download='rummikub-educacional.zip';document.body.appendChild(a);a.click();a.remove();
+    setTimeout(()=>URL.revokeObjectURL(url),5000);showToast('✅ Download do ZIP iniciado!');
+  }catch(e){showToast(e.message,'error')}finally{if(btn)btn.disabled=false}
+}
+(async()=>{
+  const h=(location.hostname||'').toLowerCase(),q=new URLSearchParams(location.search);
+  if((h.endsWith('.github.io')||h.endsWith('.vercel.app'))&&q.get('prof')!=='1'){
+    if($('profHubBtn'))$('profHubBtn').hidden=true;
+    if($('adminHubBtn'))$('adminHubBtn').hidden=true;
+  }
+  if(location.protocol==='file:'){$('offlineNote').hidden=false;return}
+  try{
+    const r=await fetch('/api/config',{cache:'no-store'});
+    if(r.ok&&(r.headers.get('content-type')||'').includes('application/json')){
+      const cfg=await r.json();
+      if(cfg&&cfg.isDev&&$('devZipBtn'))$('devZipBtn').hidden=false;
+    }
+  }catch(e){}
+})();
+</script>
+</body>
+</html>
