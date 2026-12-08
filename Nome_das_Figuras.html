@@ -282,7 +282,7 @@
     <div class="rank-wrap" id="rank-lista"></div>
     <details class="prof" id="prof">
       <summary>👩‍🏫 Área do professor: enviar resultados</summary>
-      <p class="ajuda">Escolha os arquivos <strong>resultado-….txt</strong> dos alunos (só atividades finalizadas) e toque em Enviar. Quem terminou sem internet aparece aqui também. Enviar o mesmo resultado duas vezes não duplica o aluno.</p>
+      <p class="ajuda">Escolha os arquivos <strong>nome-das-figuras_resultado_….txt</strong> dos alunos (só atividades finalizadas) e toque em Enviar. Quem terminou sem internet aparece aqui também. Enviar o mesmo resultado duas vezes não duplica o aluno.</p>
       <div class="prof-acoes">
         <button class="bt" id="prof-escolher">📁 Escolher arquivos</button>
         <button class="bt" id="prof-enviar" disabled>📤 Enviar ao ranking</button>
@@ -469,21 +469,26 @@
     const $ = id => document.getElementById(id);
     // relógio de tempo ativo: começa quando o nome é confirmado, pausa na tela de "Parabéns" entre as atividades,
     // continua de onde parou ao restaurar um arquivo e para de vez ao concluir a última atividade
-    let tempoMs = 0, pausado = false, ultimoTique = Date.now();
+    let tempoMs = 0, ultimoTique = Date.now();
     const tempoSeg = () => Math.floor(tempoMs / 1000);
     const fmtTempo = seg => Math.floor(seg / 60) + ":" + String(seg % 60).padStart(2, "0");
     const mostrarTempo = () => { const e = $("tempo"); if (e) e.textContent = fmtTempo(tempoSeg()); };
     setInterval(() => {
       const agora = Date.now(), passou = agora - ultimoTique;
       ultimoTique = agora;
-      if ($("nome").value.trim() && !feito.every(Boolean) && !pausado) { tempoMs += Math.min(passou, 65000); mostrarTempo(); }
+      // conta só enquanto a atividade em andamento (a primeira não concluída) está aberta na tela.
+      // Na tela de "Parabéns", no Ranking, em "Como jogar" ou em "Habilidades" o tempo fica parado e volta sozinho ao reabrir a atividade.
+      const ativa = feito.indexOf(false), painel = ativa >= 0 ? $(PAINEIS[ativa]) : null;
+      if ($("nome").value.trim() && painel && !painel.hidden) { tempoMs += Math.min(passou, 65000); mostrarTempo(); }
     }, 1000);
     const total = () => pts.reduce((a, b) => a + b, 0);
     const aviso = (t, ok = true) => { const el = $("aviso"); el.textContent = t; el.className = "aviso " + (ok ? "ok" : "erro"); };
 
     // só a primeira atividade começa liberada; as resolvidas ficam bloqueadas
     function atualizar() {
-      ABAS.forEach((id, i) => { $(id).disabled = feito[i] || (i > 0 && !feito[i - 1]); });
+      const tudo = feito.every(Boolean);
+      // atividade concluída não reabre, exceto a última depois de tudo pronto: é a tela final (Baixar resultado / Novo aluno)
+      ABAS.forEach((id, i) => { $(id).disabled = (feito[i] && !(tudo && i === ABAS.length - 1)) || (i > 0 && !feito[i - 1]); });
       $("pontos").textContent = "⭐ " + total();
     }
 
@@ -497,12 +502,11 @@
           <p class="bonus">${vx[i] > 0 ? `❤️ Vidas extras: ${vx[i]} × ${PONTOS_POR_VIDA} = +${vx[i] * PONTOS_POR_VIDA} pontos de bônus` : "🤍 Nenhuma vida extra sobrou"}</p>
           <p style="font-size:1.3rem">⭐ ${pts[i]} pontos nesta atividade</p>
           ${ultima
-            ? `<p style="font-size:1.3rem"><strong>Total: ${total()} pontos</strong></p><p id="auto-msg"></p><p id="rank-envio" role="status" aria-live="polite"></p><button id="baixar" class="bt">💾 Baixar resultado</button> <button id="de-novo">Jogar novamente</button>`
+            ? `<p style="font-size:1.3rem"><strong>Total: ${total()} pontos</strong></p><p id="auto-msg"></p><p id="rank-envio" role="status" aria-live="polite"></p><button id="baixar" class="bt">💾 Baixar resultado</button> <button id="de-novo" class="bt">🧑‍🎓 Novo aluno</button>`
             : '<button id="prox">Próxima atividade ➜</button>'}
         </div>`;
       const b = j.el.querySelector("#prox");
-      if (b) b.addEventListener("click", () => { pausado = false; abrir(PAINEIS[i + 1]); });
-      if (!ultima) pausado = true;
+      if (b) b.addEventListener("click", () => abrir(PAINEIS[i + 1]));
       const r = j.el.querySelector("#de-novo");
       if (r) r.addEventListener("click", reiniciar);
       const bx = j.el.querySelector("#baixar");
@@ -520,7 +524,7 @@
     function reiniciar() {
       for (let i = 0; i < ABAS.length; i++) { feito[i] = false; pts[i] = 0; acertos[i] = 0; erros[i] = 0; vx[i] = 0; }
       conclusao = null;
-      tempoMs = 0; pausado = false; mostrarTempo();
+      tempoMs = 0; mostrarTempo();
       $("nome").value = "";
       travarNome(false);
       jogos.forEach(j => j.iniciar());
@@ -528,6 +532,7 @@
       abrir(PAINEIS[0]);
       $("aviso").textContent = "";
       $("aviso").className = "aviso";
+      document.dispatchEvent(new Event("pedir-nome"));   // reabre a tela que pergunta o nome do próximo aluno
     }
 
     const dataBR = iso => {
@@ -564,7 +569,7 @@
       const { texto, concluida } = montarArquivo(nome);
       const slug = nome.normalize("NFD").replace(/[\u0300-\u036f]/g, "").replace(/[^a-zA-Z0-9]+/g, "-")
         .replace(/^-|-$/g, "").toLowerCase() || "aluno";
-      const arquivo = (concluida ? "resultado-" : "progresso-") + slug + ".txt";
+      const arquivo = "nome-das-figuras_" + (concluida ? "resultado_" : "progresso_") + slug + ".txt";
       const url = URL.createObjectURL(new Blob(["\ufeff" + texto], { type: "text/plain;charset=utf-8" }));
       const a = document.createElement("a");
       a.href = url; a.download = arquivo;
@@ -597,16 +602,17 @@
       const t = Number(o.t);
       tempoMs = Number.isInteger(t) && t >= 0 && t <= 86400 ? t * 1000 : 0;
       mostrarTempo();
-      let refeita = false;   // true se alguma atividade em andamento não pôde ser restaurada
+      let refeita = false;   // true se a atividade em andamento não pôde ser restaurada
+      const ativa = feito.indexOf(false);   // só ela já foi aberta; as seguintes ainda estavam bloqueadas e começam com uma lista nova
       for (let i = 0; i < ABAS.length; i++) {
         if (feito[i]) { tela(i); continue; }
+        if (i !== ativa) { jogos[i].iniciar(); continue; }
         let carregou = false;
         const g = Array.isArray(o.g) ? o.g[i] : null;
         if (g) { try { carregou = jogos[i].carregar(g); } catch (e) { carregou = false; } }
         if (!carregou) { jogos[i].iniciar(); refeita = true; }
       }
       atualizar();
-      pausado = false;   // a atividade em andamento volta a contar
       const prox = feito.indexOf(false);
       abrir(PAINEIS[prox < 0 ? ABAS.length - 1 : prox]);
       aviso(refeita ? "⚠️ Progresso de " + o.n + " restaurado, mas uma atividade em andamento foi sorteada de novo."
@@ -1288,7 +1294,7 @@
       return { c: ordem.slice(), d: feitos.map(Number), v: vidas, p: pts, e: [...errou], o: opcs };
     }
     function carregar(st) {
-      if (!st || !idsOk(st.c) || st.c.length !== FIGURAS.length || new Set(st.c).size !== st.c.length ||
+      if (!st || !idsOk(st.c) || !st.c.length || st.c.length > FIGURAS.length || new Set(st.c).size !== st.c.length ||
           !Array.isArray(st.d) || st.d.length !== st.c.length || !idsOk(st.e) ||
           !numOk(st.v, 1, VIDAS_INICIAIS) || !numOk(st.p, 0, 100000)) return false;
       ordem = st.c.slice(); feitos = st.d.map(Boolean); vidas = st.v; pts = st.p; errou = new Set(st.e);
@@ -1568,7 +1574,13 @@
       fechar();
     }
     // se o progresso for restaurado de um arquivo, o nome vem preenchido e a tela some
-    const vigia = setInterval(() => { if ($("nome").value.trim()) fechar(); }, 300);
+    let vigia = setInterval(() => { if ($("nome").value.trim()) fechar(); }, 300);
+    function abrirTela() {   // usada pelo botão "Novo aluno"
+      $("boas-erro").textContent = ""; campo.value = ""; tela.hidden = false;
+      clearInterval(vigia); vigia = setInterval(() => { if ($("nome").value.trim()) fechar(); }, 300);
+      campo.focus();
+    }
+    document.addEventListener("pedir-nome", abrirTela);
     document.addEventListener("DOMContentLoaded", () => {
       if ($("nome").value.trim()) { fechar(); return; }
       tela.hidden = false; campo.focus();
