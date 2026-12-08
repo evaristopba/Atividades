@@ -633,7 +633,7 @@
   function nomeDoArquivo() {
     const slug = progresso.nome.normalize("NFD").replace(/[\u0300-\u036f]/g, "")
       .replace(/[^a-zA-Z0-9]+/g, "-").replace(/^-|-$/g, "").toLowerCase() || "aluno";
-    return "progresso-" + slug + ".txt";
+    return "atividade-animais-" + slug + ".txt";   // prefixo da atividade: não se confunde com o de outras atividades
   }
 
   function salvarAutomatico() {
