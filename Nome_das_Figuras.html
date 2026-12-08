@@ -240,6 +240,7 @@
   <div class="barra">
     <input type="text" id="nome" maxlength="40" placeholder="👤 Nome do aluno" autocomplete="off" aria-label="Nome do aluno">
     <span class="pontos" id="pontos" aria-live="polite">⭐ 0</span>
+    <span class="pontos" title="Tempo de jogo" aria-label="Tempo de jogo">⏱ <span id="tempo">0:00</span></span>
     <button class="bt" id="salvar">💾 Salvar</button>
     <button class="bt" id="restaurar">📂 Restaurar</button>
     <input type="file" id="arq" accept=".txt,text/plain" hidden>
@@ -459,6 +460,17 @@
     const vx = [0, 0, 0, 0];   // vidas extras convertidas em pontos, por atividade
     let conclusao = null;   // data/hora (ISO) em que a última atividade foi concluída
     const $ = id => document.getElementById(id);
+    // relógio de tempo ativo: começa quando o nome é confirmado, pausa na tela de "Parabéns" entre as atividades,
+    // continua de onde parou ao restaurar um arquivo e para de vez ao concluir a última atividade
+    let tempoMs = 0, pausado = false, ultimoTique = Date.now();
+    const tempoSeg = () => Math.floor(tempoMs / 1000);
+    const fmtTempo = seg => Math.floor(seg / 60) + ":" + String(seg % 60).padStart(2, "0");
+    const mostrarTempo = () => { const e = $("tempo"); if (e) e.textContent = fmtTempo(tempoSeg()); };
+    setInterval(() => {
+      const agora = Date.now(), passou = agora - ultimoTique;
+      ultimoTique = agora;
+      if ($("nome").value.trim() && !feito.every(Boolean) && !pausado) { tempoMs += Math.min(passou, 65000); mostrarTempo(); }
+    }, 1000);
     const total = () => pts.reduce((a, b) => a + b, 0);
     const aviso = (t, ok = true) => { const el = $("aviso"); el.textContent = t; el.className = "aviso " + (ok ? "ok" : "erro"); };
 
@@ -478,11 +490,12 @@
           <p class="bonus">${vx[i] > 0 ? `❤️ Vidas extras: ${vx[i]} × ${PONTOS_POR_VIDA} = +${vx[i] * PONTOS_POR_VIDA} pontos de bônus` : "🤍 Nenhuma vida extra sobrou"}</p>
           <p style="font-size:1.3rem">⭐ ${pts[i]} pontos nesta atividade</p>
           ${ultima
-            ? `<p style="font-size:1.3rem"><strong>Total: ${total()} pontos</strong></p><p id="auto-msg"></p><button id="baixar" class="bt">💾 Baixar resultado</button> <button id="de-novo">Jogar novamente</button>`
+            ? `<p style="font-size:1.3rem"><strong>Total: ${total()} pontos</strong></p><p id="auto-msg"></p><p id="rank-envio" role="status" aria-live="polite"></p><button id="baixar" class="bt">💾 Baixar resultado</button> <button id="de-novo">Jogar novamente</button>`
             : '<button id="prox">Próxima atividade ➜</button>'}
         </div>`;
       const b = j.el.querySelector("#prox");
-      if (b) b.addEventListener("click", () => abrir(PAINEIS[i + 1]));
+      if (b) b.addEventListener("click", () => { pausado = false; abrir(PAINEIS[i + 1]); });
+      if (!ultima) pausado = true;
       const r = j.el.querySelector("#de-novo");
       if (r) r.addEventListener("click", reiniciar);
       const bx = j.el.querySelector("#baixar");
@@ -500,6 +513,7 @@
     function reiniciar() {
       for (let i = 0; i < ABAS.length; i++) { feito[i] = false; pts[i] = 0; acertos[i] = 0; erros[i] = 0; vx[i] = 0; }
       conclusao = null;
+      tempoMs = 0; pausado = false; mostrarTempo();
       $("nome").value = "";
       travarNome(false);
       jogos.forEach(j => j.iniciar());
@@ -524,12 +538,13 @@
         "Aluno: " + nome,
         "Situação: " + (concluida ? "Concluída" : "Em andamento (" + feito.filter(Boolean).length + " de " + ABAS.length + " atividades)"),
         "Data da conclusão: " + (concluida && conclusao ? dataBR(conclusao) : "—"),
+        "Tempo de jogo: " + fmtTempo(tempoSeg()),
         "",
         "Atividade: acertos | erros | pontos"
       ];
       NOMES.forEach((n, i) => linhas.push(n + ": " + acertos[i] + " acertos | " + erros[i] + " erros | " + pts[i] + " pontos (inclui " + vx[i] * PONTOS_POR_VIDA + " de bônus por " + vx[i] + (vx[i] === 1 ? " vida extra)" : " vidas extras)")));
       linhas.push("TOTAL: " + sum(acertos) + " acertos | " + sum(erros) + " erros | " + total() + " pontos", "");
-      const cod = paraB62({ v: 3, k: idAtividade(), n: nome, f: feito.map(Number), p: pts, a: acertos, e: erros, x: vx, d: conclusao,
+      const cod = paraB62({ v: 3, k: idAtividade(), n: nome, f: feito.map(Number), p: pts, a: acertos, e: erros, x: vx, d: conclusao, t: tempoSeg(),
                             g: jogos.map((j, i) => feito[i] ? null : j.salvar()) });
       linhas.push("Código de progresso (não altere): " + cod);
       return { texto: linhas.join("\r\n"), concluida };
@@ -572,6 +587,9 @@
       conclusao = feito.every(Boolean) && typeof o.d === "string" && !isNaN(new Date(o.d)) ? o.d : null;
       $("nome").value = o.n.slice(0, 40);
       travarNome(!!o.n.trim());
+      const t = Number(o.t);
+      tempoMs = Number.isInteger(t) && t >= 0 && t <= 86400 ? t * 1000 : 0;
+      mostrarTempo();
       let refeita = false;   // true se alguma atividade em andamento não pôde ser restaurada
       for (let i = 0; i < ABAS.length; i++) {
         if (feito[i]) { tela(i); continue; }
@@ -581,6 +599,7 @@
         if (!carregou) { jogos[i].iniciar(); refeita = true; }
       }
       atualizar();
+      pausado = false;   // a atividade em andamento volta a contar
       const prox = feito.indexOf(false);
       abrir(PAINEIS[prox < 0 ? ABAS.length - 1 : prox]);
       aviso(refeita ? "⚠️ Progresso de " + o.n + " restaurado, mas uma atividade em andamento foi sorteada de novo."
@@ -617,13 +636,22 @@
         const msg = document.getElementById("auto-msg");
         if (salvar(true)) { if (msg) msg.textContent = "✅ Resultado salvo automaticamente."; }
         else if (msg) msg.textContent = "Digite o nome do aluno no alto da página e toque em Baixar resultado.";
-        Fila.registrar();   // guarda o resultado para envio ao ranking (agora ou quando houver internet)
+        const re = document.getElementById("rank-envio");
+        if (re) re.textContent = "⏳ Enviando a pontuação ao ranking…";
+        Fila.registrar().then(st => {   // guarda o resultado e envia (agora ou quando houver internet)
+          const e = document.getElementById("rank-envio");
+          if (!e) return;
+          e.textContent = st === "ok" ? "✅ Pontuação enviada ao ranking."
+            : st === "recusado" ? "⚠ O ranking recusou o registro."
+            : st === "sem" ? ""
+            : "⚠ Sem conexão: a pontuação será enviada ao ranking depois.";
+        });
       },
       // resultado final para o ranking (null se a atividade não terminou ou falta o nome)
       registro: () => {
         const nome = $("nome").value.trim(), soma = a => a.reduce((x, y) => x + y, 0);
         if (!nome || !conclusao || !feito.every(Boolean)) return null;
-        return { nome, pontos: total(), acertos: soma(acertos), erros: soma(erros), vidas: soma(vx), concluidoEm: conclusao };
+        return { nome, pontos: total(), acertos: soma(acertos), erros: soma(erros), vidas: soma(vx), concluidoEm: conclusao, tempo: tempoSeg() };
       }
     };
   })();
@@ -1276,6 +1304,10 @@
   const RANKING_BASE = "https://script.google.com/macros/s/AKfycbzKBAFdTe9384igZqS-r90625vEYtXqW0qHfeLZIQCW7vv6A59UIz5QedwcdQlxXr6DSg/exec";
   const RANKING_ATIVIDADE = "Nome das Figuras";   // nome da aba na planilha (criada automaticamente no 1º envio)
   const RANKING_URL = RANKING_BASE + "?action=top10&limit=50&activity=" + encodeURIComponent(RANKING_ATIVIDADE);
+  async function fetchT(url, init, ms) {   // fetch com tempo-limite, para a tela não ficar esperando para sempre
+    const c = new AbortController(), t = setTimeout(() => c.abort(), ms);
+    try { return await fetch(url, { ...init, signal: c.signal }); } finally { clearTimeout(t); }
+  }
   (function ranking() {
     const lista = document.getElementById("rank-lista"), status = document.getElementById("rank-status");
     const esc = t => String(t).replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
@@ -1296,7 +1328,7 @@
       if (Array.isArray(r)) {
         const n = r.find(v => typeof v === "string" && v.trim() && isNaN(Number(v)));
         const p = r.find(v => v !== "" && v !== null && !isNaN(Number(v)));
-        return { nome: n, pontos: Number(p), data: "" };
+        return { nome: n, pontos: Number(p), data: "", aprov: undefined, tempo: 0 };
       }
       if (!r || typeof r !== "object") return null;
       const m = {}; Object.keys(r).forEach(k => { m[norm(k)] = r[k]; });
@@ -1305,7 +1337,9 @@
       let pontos = pega(["pontos", "pontuacao", "score", "total", "points", "pontuacaototal"]);
       if (nome === undefined) nome = Object.values(r).find(v => typeof v === "string" && v.trim() && isNaN(Number(v)));
       if (pontos === undefined) pontos = Object.values(r).find(v => v !== "" && v !== null && typeof v !== "object" && !isNaN(Number(v)));
-      return { nome, pontos: Number(pontos), data: pega(["finishedat", "data", "date", "datahora", "quando"]) || "" };
+      const aprov = pega(["accuracypercent", "aproveitamento"]), tempo = pega(["elapsedseconds", "temposeg", "tempo"]);
+      return { nome, pontos: Number(pontos), data: pega(["finishedat", "data", "date", "datahora", "quando"]) || "",
+               aprov: aprov === undefined ? undefined : Number(aprov), tempo: Number(tempo) || 0 };
     }
     const dataCurta = v => {
       if (!v) return "";
@@ -1317,11 +1351,12 @@
       if (!itens.length) { lista.innerHTML = ""; status.className = "rank-status"; status.textContent = "Ainda não há pontuações no ranking."; return; }
       const meu = norm(document.getElementById("nome").value.trim());
       const medalha = ["🥇", "🥈", "🥉"];
-      const temData = itens.some(i => i.data);
+      const temAprov = itens.some(i => Number.isFinite(i.aprov)), temTempo = itens.some(i => i.tempo > 0);
+      const fmt = seg => Math.floor(seg / 60) + ":" + String(seg % 60).padStart(2, "0");
       lista.innerHTML = `<table class="rank-tab">
-        <thead><tr><th class="pos">#</th><th>Aluno</th>${temData ? "<th>Data</th>" : ""}<th class="pts">Pontos</th></tr></thead>
+        <thead><tr><th class="pos">#</th><th>Aluno</th><th class="pts">Pontos</th>${temAprov ? '<th class="pts">Aproveit.</th>' : ""}${temTempo ? '<th class="pts">Tempo</th>' : ""}</tr></thead>
         <tbody>${itens.map((i, k) => `<tr${meu && norm(i.nome) === meu ? ' class="eu"' : ""}>
-          <td class="pos">${medalha[k] || k + 1}</td><td>${esc(i.nome)}</td>${temData ? `<td>${esc(dataCurta(i.data))}</td>` : ""}<td class="pts">⭐ ${i.pontos}</td></tr>`).join("")}</tbody></table>`;
+          <td class="pos">${medalha[k] || k + 1}</td><td>${esc(i.nome)}</td><td class="pts">⭐ ${i.pontos}</td>${temAprov ? `<td class="pts">${Number.isFinite(i.aprov) ? i.aprov + "%" : "—"}</td>` : ""}${temTempo ? `<td class="pts">${i.tempo > 0 ? fmt(i.tempo) : "—"}</td>` : ""}</tr>`).join("")}</tbody></table>`;
       status.className = "rank-status"; status.textContent = "";
     }
 
@@ -1331,7 +1366,7 @@
       status.className = "rank-status"; status.textContent = "⏳ Carregando o ranking...";
       try {
         const sep = RANKING_URL.includes("?") ? "&" : "?";
-        const resp = await fetch(RANKING_URL + sep + "t=" + Date.now(), { cache: "no-store" });
+        const resp = await fetchT(RANKING_URL + sep + "t=" + Date.now(), { cache: "no-store" }, 12000);
         if (!resp.ok) throw new Error("HTTP " + resp.status);
         const dados = JSON.parse(await resp.text());
         if (dados && (dados.error || dados.ok === false)) throw new Error(String(dados.error || "erro"));
@@ -1346,7 +1381,7 @@
       } finally { carregando = false; }
     }
 
-    document.getElementById("t-rank").addEventListener("click", carregar);
+    document.getElementById("t-rank").addEventListener("click", async () => { await Fila.tentar(); carregar(); });   // reenvia os pendentes antes de listar
     document.getElementById("rank-atualizar").addEventListener("click", carregar);
   })();
 
@@ -1360,7 +1395,7 @@
     // identifica um resultado: mesma atividade + mesmo aluno + mesma data de conclusão = mesmo registro
     const idDe = r => "r" + hash(new TextEncoder().encode(ATIVIDADE_ID + "|" + semAcento(r.nome) + "|" + r.concluidoEm)).toString(36);
     const valido = r => r && typeof r.nome === "string" && r.nome.trim() && r.nome.length <= 40 &&
-      numOk(r.pontos, 0, 800) && numOk(r.acertos, 0, 100) && numOk(r.erros, 0, 500) && numOk(r.vidas, 0, 12) &&
+      numOk(r.pontos, 0, 800) && numOk(r.acertos, 0, 100) && numOk(r.erros, 0, 500) && numOk(r.vidas, 0, 12) && (r.tempo === undefined || numOk(r.tempo, 0, 86400)) &&
       r.vidas * PONTOS_POR_VIDA <= r.pontos && !isNaN(new Date(r.concluidoEm));
 
     async function enviar(regs) {   // devolve [{id, status: ok|duplicado|recusado|erro, motivo}]
@@ -1368,12 +1403,12 @@
       for (const r of regs) {
         const id = idDe(r), bonus = r.vidas * PONTOS_POR_VIDA, tent = r.acertos + r.erros;
         const entry = { sessionId: id, studentName: r.nome, outcome: "VICTORY", score: r.pontos, baseScore: r.pontos - bonus, bonusScore: bonus,
-          accuracyPercent: tent ? Math.round(r.acertos * 100 / tent) : 0, elapsedSeconds: 0,
+          accuracyPercent: tent ? Math.round(r.acertos * 100 / tent) : 0, elapsedSeconds: r.tempo || 0,
           masteredCount: Math.min(r.acertos, total), totalQuestions: total, integritySeal: "", finishedAt: new Date(r.concluidoEm).getTime() };
         const corpo = JSON.stringify({ action: "submit", activity: RANKING_ATIVIDADE, entry });
         const cab = { "Content-Type": "text/plain;charset=utf-8" };
         try {
-          const resp = await fetch(URL_ENVIO, { method: "POST", headers: cab, body: corpo });
+          const resp = await fetchT(URL_ENVIO, { method: "POST", headers: cab, body: corpo }, 10000);
           if (!resp.ok) throw new Error("o Google respondeu HTTP " + resp.status);
           const bruto = await resp.text();
           let d; try { d = JSON.parse(bruto); } catch (e) { throw new Error("resposta que não é do script (confira se a implantação está com acesso “Qualquer pessoa”)"); }
@@ -1383,9 +1418,9 @@
         } catch (e1) {
           // o navegador pode bloquear a LEITURA da resposta mesmo com o envio feito: envia sem ler e confere no ranking
           try {
-            await fetch(URL_ENVIO, { method: "POST", mode: "no-cors", headers: cab, body: corpo });
+            await fetchT(URL_ENVIO, { method: "POST", mode: "no-cors", headers: cab, body: corpo }, 10000);
             await new Promise(r => setTimeout(r, 2000));
-            const g = await fetch(RANKING_URL + "&t=" + Date.now(), { cache: "no-store" });
+            const g = await fetchT(RANKING_URL + "&t=" + Date.now(), { cache: "no-store" }, 12000);
             const lista = (JSON.parse(await g.text()).entries) || [];
             const achou = lista.some(x => x.studentName === r.nome && Number(x.score) === r.pontos && Number(x.finishedAt) === entry.finishedAt);
             out.push(achou ? { id, status: "ok" } : { id, status: "erro", motivo: String(e1.message || e1) });
@@ -1402,21 +1437,28 @@
       if (!a.some(x => idDe(x) === id)) { a.push(r); gravar(a); }
     }
     let enviando = false;
-    async function tentar() {   // silencioso: se falhar, o resultado continua guardado
+    async function tentar() {   // silencioso: se falhar, o resultado continua guardado. Devolve a lista de resultados ou null
       const a = ler();
-      if (!a.length || enviando || navigator.onLine === false) return;
+      if (!a.length || enviando || navigator.onLine === false) return null;
       enviando = true;
       try {
-        const ok = feitos(await enviar(a));
+        const res = await enviar(a), ok = feitos(res);
         gravar(ler().filter(x => !ok.has(idDe(x))));
-      } catch (e) {} finally { enviando = false; }
+        return res;
+      } catch (e) { return null; } finally { enviando = false; }
     }
     window.addEventListener("online", tentar);
     document.addEventListener("DOMContentLoaded", () => setTimeout(tentar, 1500));
     return {
       idDe, valido, enviar, feitos, adicionar, tentar, pendentes: ler,
       remover: ids => gravar(ler().filter(x => !ids.has(idDe(x)))),
-      registrar: () => { const r = Prog.registro(); if (r) { adicionar(r); tentar(); } }
+      registrar: async () => {   // "ok" | "recusado" | "pendente" | "sem"
+        const r = Prog.registro();
+        if (!r) return "sem";
+        adicionar(r);
+        const res = await tentar(), x = res && res.find(y => y.id === idDe(r));
+        return !x ? "pendente" : (x.status === "ok" || x.status === "duplicado") ? "ok" : x.status === "recusado" ? "recusado" : "pendente";
+      }
     };
   })();
 
@@ -1437,7 +1479,9 @@
       if (o.k !== ATIVIDADE_ID) return { erro: "é de outra atividade" };
       if (o.f.length !== 4 || !o.f.every(Boolean) || typeof o.d !== "string") return { erro: "atividade não finalizada" };
       const soma = a => Array.isArray(a) ? a.reduce((x, y) => x + (Number(y) || 0), 0) : 0;
-      const reg = { nome: o.n.trim().slice(0, 40), pontos: soma(o.p), acertos: soma(o.a), erros: soma(o.e), vidas: soma(o.x), concluidoEm: o.d };
+      const t = Number(o.t);
+      const reg = { nome: o.n.trim().slice(0, 40), pontos: soma(o.p), acertos: soma(o.a), erros: soma(o.e), vidas: soma(o.x), concluidoEm: o.d,
+                    tempo: Number.isInteger(t) && t >= 0 && t <= 86400 ? t : 0 };
       return Fila.valido(reg) ? { reg } : { erro: "números fora do possível" };
     }
 
