@@ -657,6 +657,15 @@ function showPts(txt){
 }
 
 // ========== NÍVEL COMPLETO ==========
+function avisarInfoKidsConclusao(detalhes) {
+  try {
+    if (window.__infokidsConcluidoEnviado) return;
+    window.__infokidsConcluidoEnviado = true;
+    var payload = Object.assign({ tipo: 'INFOKIDS_ATIVIDADE_CONCLUIDA', concluido: true }, detalhes || {});
+    var destino = window.parent !== window ? window.parent : window.opener;
+    if (destino) destino.postMessage(payload, '*');
+  } catch (e) {}
+}
 function levelComplete(){
   const lvl=S.currentLevel;
   const total=TOYS.filter(t=>t.level===lvl).length;
@@ -673,7 +682,7 @@ function levelComplete(){
   });
   // Verifica se todos os 5 níveis têm 3 estrelas → FIM DE JOGO
   const jogoCompleto=S.levelStars.every(s=>s===3);
-  if(jogoCompleto){ setTimeout(showFimDeJogo,400); return; }
+  if(jogoCompleto){ avisarInfoKidsConclusao({ jogo: 'Brinque e escreva sílabas', pontos: S.score }); setTimeout(showFimDeJogo,400); return; }
   const subtitle=`Você completou ${Math.min(S.correctInLevel,total)} brinquedos!\nPontuação total: ${S.score} pontos`;
   showModalSave('🏆',`Nível ${lvl} concluído!`,'⭐'.repeat(stars)+'☆'.repeat(3-stars),subtitle,lvl);
 }

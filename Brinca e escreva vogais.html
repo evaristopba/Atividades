@@ -727,12 +727,22 @@ function showPts(txt){
 }
 
 // ========== NÍVEL COMPLETO ==========
+function avisarInfoKidsConclusao(detalhes) {
+  try {
+    if (window.__infokidsConcluidoEnviado) return;
+    window.__infokidsConcluidoEnviado = true;
+    var payload = Object.assign({ tipo: 'INFOKIDS_ATIVIDADE_CONCLUIDA', concluido: true }, detalhes || {});
+    var destino = window.parent !== window ? window.parent : window.opener;
+    if (destino) destino.postMessage(payload, '*');
+  } catch (e) {}
+}
 function levelComplete(){
   const lvl=S.currentLevel;
   const total=TOYS.filter(t=>t.level===lvl).length;
   const pct=S.correctInLevel/total;
   const stars=pct>=1?3:pct>=0.75?2:1;
   S.levelStars[lvl-1]=Math.max(S.levelStars[lvl-1],stars);
+  if(S.levelStars.every(s=>s>0)){ avisarInfoKidsConclusao({ jogo: 'Brinca e escreva vogais', pontos: S.score }); }
   if(lvl<5) S.levelUnlocked[lvl]=true;
   S.levelTempos[lvl-1]=(S.levelTempos[lvl-1]||0)+(Date.now()-S.levelInicio);
   S.sessoes.push({

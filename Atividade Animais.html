@@ -528,12 +528,14 @@
     return progresso.pontos[k];
   }
 
+  function avisarInfoKidsConclusao(detalhes) { try { if (window.__infokidsConcluidoEnviado) return; window.__infokidsConcluidoEnviado = true; var payload = Object.assign({ tipo: 'INFOKIDS_ATIVIDADE_CONCLUIDA', concluido: true }, detalhes || {}); var destino = window.parent !== window ? window.parent : window.opener; if (destino) destino.postMessage(payload, '*'); } catch (e) {} }
   function telaFinal(area, k, texto, vidas) {
     const pts = concluir(k, vidas);
     const ultima = todasFeitas();
     if (!ultima) relogioPausado = true;       // o relógio só volta ao tocar em "Próxima atividade"
     let extra = ultima ? "" : '<p style="font-size:1.1rem">⏸ O relógio parou. Ele volta a contar quando você tocar em <strong>Próxima atividade</strong>.</p>';
     if (ultima) {
+      avisarInfoKidsConclusao({ jogo: "Atividade Animais", pontos: totalPontos() });
       const salvou = salvarAutomatico();
       extra = `
         <p style="font-size:1.2rem"><strong>Total: ${totalPontos()} pontos</strong><br>

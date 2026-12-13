@@ -643,6 +643,8 @@
       concluir: i => {
         feito[i] = true; atualizar(); tela(i);
         if (!feito.every(Boolean)) return;
+        function avisarInfoKidsConclusao(detalhes) { try { if (window.__infokidsConcluidoEnviado) return; window.__infokidsConcluidoEnviado = true; var payload = Object.assign({ tipo: 'INFOKIDS_ATIVIDADE_CONCLUIDA', concluido: true }, detalhes || {}); var destino = window.parent !== window ? window.parent : window.opener; if (destino) destino.postMessage(payload, '*'); } catch (e) {} }
+        avisarInfoKidsConclusao({ jogo: "Nome das Figuras", pontos: total() });
         // última atividade: registra a data e salva o arquivo sozinho
         conclusao = new Date().toISOString();
         travarNome(!!$("nome").value.trim());

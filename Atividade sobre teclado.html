@@ -86,10 +86,10 @@ function show(i){
 }
 document.querySelectorAll(".tab").forEach(function(t){t.onclick=function(){show(+t.dataset.i)}});
 window.addEventListener("resize",function(){fr.forEach(fit)});
-window.addEventListener("message",function(e){
+function avisarInfoKidsConclusao(detalhes) { try { if (window.__infokidsConcluidoEnviado) return; window.__infokidsConcluidoEnviado = true; var payload = Object.assign({ tipo: 'INFOKIDS_ATIVIDADE_CONCLUIDA', concluido: true }, detalhes || {}); var destino = window.parent !== window ? window.parent : window.opener; if (destino) destino.postMessage(payload, '*'); } catch (e) {} } window.addEventListener("message",function(e){
   var i=fr.findIndex(function(f){return f.contentWindow===e.source});if(i<0)return;
   var d=e.data||{},tabs=document.querySelectorAll(".tab");
-  if(d.t==="finish"){tabs[i].disabled=true}
+  if(d.t==="finish"){tabs[i].disabled=true;if(i===1){avisarInfoKidsConclusao({jogo:"Atividade sobre teclado"})}}
   else if(d.t==="next"&&i===0){tabs[0].disabled=true;tabs[1].disabled=false;show(1)}
   else if(d.t==="again"){tabs[0].disabled=false;tabs[1].disabled=true;fr.forEach(function(f,k){f.srcdoc=DOCS[k]});show(0)}
 });

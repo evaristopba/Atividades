@@ -232,6 +232,15 @@ function downloadState(sub){
   LASTENV={schema:'ABACO_SIGNED_V1',payloadJson:pj,hmac:hm,rankingSubmitted:!!sub};
   return baixarArq(LASTENV,safeName(S.name)+'_abaco.txt');
 }
+function avisarInfoKidsConclusao(detalhes) {
+  try {
+    if (window.__infokidsConcluidoEnviado) return;
+    window.__infokidsConcluidoEnviado = true;
+    var payload = Object.assign({ tipo: 'INFOKIDS_ATIVIDADE_CONCLUIDA', concluido: true }, detalhes || {});
+    var destino = window.parent !== window ? window.parent : window.opener;
+    if (destino) destino.postMessage(payload, '*');
+  } catch (e) {}
+}
 function finish(){
   tick();if(!S.sid)S.sid=genSid();if(!S.fin)S.fin=Date.now();
   const entry={activity:rkAct(),sessionId:S.sid,studentName:S.name,outcome:'VICTORY',score:S.pontos,baseScore:S.pontos,bonusScore:0,accuracyPercent:Math.round(S.score/T()*100),elapsedSeconds:Math.round((S.ms||0)/1000),masteredCount:S.score,totalQuestions:T(),finishedAt:S.fin,integritySeal:''};
@@ -473,7 +482,7 @@ function renderGame(){
   if(done)$('next').onclick=()=>{
     const ok=q.o[S.sel]===q.a;
     if(S.vidas<=0){S.sel=null}
-    else if(ok){S.i++;S.sel=null;if(S.i>=T()){if(S.best===null||S.pontos>S.best)S.best=S.pontos;if(S.name){finish();return}}}
+    else if(ok){S.i++;S.sel=null;if(S.i>=T()){if(S.best===null||S.pontos>S.best)S.best=S.pontos;avisarInfoKidsConclusao({jogo:'Ábaco',pontos:S.pontos,acertos:S.score,total:T()});if(S.name){finish();return}}}
     else{const x=S.qs.splice(S.i,1)[0];x.r=true;S.qs.push(x);S.sel=null}
     save();renderGame();
   };
