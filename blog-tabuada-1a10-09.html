@@ -1,0 +1,800 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>🔢 Tabuadas Completas BNCC - 1 ao 10</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+            color: #333;
+        }
+
+        .container {
+            max-width: 1200px;
+            margin: 0 auto;
+            padding: 20px;
+        }
+
+        .header {
+            text-align: center;
+            background: white;
+            padding: 30px;
+            border-radius: 20px;
+            box-shadow: 0 10px 40px rgba(0,0,0,0.1);
+            margin-bottom: 30px;
+            animation: slideDown 0.8s ease-out;
+        }
+
+        .header h1 {
+            font-size: 2.8rem;
+            color: #4a5568;
+            margin-bottom: 10px;
+            text-shadow: 2px 2px 4px rgba(0,0,0,0.1);
+        }
+
+        .header p {
+            font-size: 1.3rem;
+            color: #718096;
+        }
+
+        .score-section {
+            background: white;
+            padding: 25px;
+            border-radius: 20px;
+            box-shadow: 0 10px 40px rgba(0,0,0,0.1);
+            margin-bottom: 30px;
+            animation: slideUp 0.8s ease-out;
+            text-align: center;
+        }
+
+        .score-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+            gap: 15px;
+            margin-bottom: 25px;
+        }
+
+        .score-card {
+            background: linear-gradient(135deg, #667eea, #764ba2);
+            color: white;
+            padding: 20px;
+            border-radius: 15px;
+            text-align: center;
+            transform: translateY(0);
+            transition: all 0.3s ease;
+            box-shadow: 0 5px 20px rgba(102, 126, 234, 0.3);
+        }
+
+        .score-card:hover {
+            transform: translateY(-5px);
+            box-shadow: 0 10px 30px rgba(102, 126, 234, 0.4);
+        }
+
+        .score-card h3 {
+            font-size: 1.1rem;
+            margin-bottom: 10px;
+            opacity: 0.9;
+        }
+
+        .score-card .score {
+            font-size: 2.5rem;
+            font-weight: bold;
+            text-shadow: 2px 2px 4px rgba(0,0,0,0.3);
+        }
+
+        .global-actions {
+            display: flex;
+            justify-content: center;
+            gap: 20px;
+            margin-top: 20px;
+        }
+
+        .global-btn {
+            padding: 12px 30px;
+            border: none;
+            border-radius: 25px;
+            font-size: 16px;
+            font-weight: 600;
+            cursor: pointer;
+            transition: all 0.3s ease;
+        }
+
+        .submit-all-btn {
+            background: linear-gradient(135deg, #48bb78, #38a169);
+            color: white;
+            box-shadow: 0 5px 15px rgba(72, 187, 120, 0.3);
+        }
+
+        .submit-all-btn:hover {
+            transform: translateY(-3px);
+            box-shadow: 0 8px 25px rgba(72, 187, 120, 0.4);
+        }
+
+        .reset-all-btn {
+            background: linear-gradient(135deg, #f56565, #e53e3e);
+            color: white;
+            box-shadow: 0 5px 15px rgba(245, 101, 101, 0.3);
+        }
+
+        .reset-all-btn:hover {
+            transform: translateY(-3px);
+            box-shadow: 0 8px 25px rgba(245, 101, 101, 0.4);
+        }
+
+        .filters {
+            background: white;
+            padding: 25px;
+            border-radius: 20px;
+            box-shadow: 0 10px 40px rgba(0,0,0,0.1);
+            margin-bottom: 30px;
+        }
+
+        .filter-buttons {
+            display: flex;
+            gap: 15px;
+            flex-wrap: wrap;
+            justify-content: center;
+            margin-bottom: 20px;
+        }
+
+        .filter-btn {
+            padding: 12px 25px;
+            border: none;
+            border-radius: 25px;
+            background: linear-gradient(135deg, #667eea, #764ba2);
+            color: white;
+            font-size: 16px;
+            font-weight: 600;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            box-shadow: 0 5px 15px rgba(102, 126, 234, 0.3);
+        }
+
+        .filter-btn:hover {
+            transform: translateY(-3px);
+            box-shadow: 0 8px 25px rgba(102, 126, 234, 0.4);
+        }
+
+        .filter-btn.active {
+            background: linear-gradient(135deg, #48bb78, #38a169);
+        }
+
+        .activities-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(350px, 1fr));
+            gap: 25px;
+        }
+
+        .activity-card {
+            background: white;
+            border-radius: 20px;
+            box-shadow: 0 10px 40px rgba(0,0,0,0.1);
+            overflow: hidden;
+            transition: all 0.3s ease;
+            animation: fadeIn 0.6s ease-out;
+        }
+
+        .activity-card:hover {
+            transform: translateY(-8px);
+            box-shadow: 0 15px 50px rgba(0,0,0,0.15);
+        }
+
+        .activity-header {
+            background: linear-gradient(135deg, #667eea, #764ba2);
+            color: white;
+            padding: 25px;
+            text-align: center;
+        }
+
+        .activity-title {
+            font-size: 1.5rem;
+            font-weight: bold;
+            margin-bottom: 10px;
+        }
+
+        .bncc-code {
+            position: relative;
+            background: rgba(255,255,255,0.2);
+            padding: 8px 15px;
+            border-radius: 20px;
+            font-size: 0.9rem;
+            display: inline-block;
+            cursor: help;
+        }
+
+        .bncc-code:hover::after {
+            content: attr(title);
+            position: absolute;
+            bottom: 100%;
+            left: 50%;
+            transform: translateX(-50%);
+            width: 300px;
+            padding: 10px;
+            background: white;
+            color: #4a5568;
+            border-radius: 10px;
+            box-shadow: 0 5px 15px rgba(0,0,0,0.2);
+            z-index: 10;
+            font-size: 0.9rem;
+            text-align: left;
+            white-space: pre-wrap;
+        }
+
+        .activity-content {
+            padding: 30px;
+        }
+
+        .question {
+            font-size: 1.3rem;
+            font-weight: bold;
+            color: #4a5568;
+            text-align: center;
+            margin-bottom: 25px;
+            padding: 20px;
+            background: #f7fafc;
+            border-radius: 15px;
+            border-left: 5px solid #667eea;
+        }
+
+        .options-grid {
+            display: grid;
+            grid-template-columns: repeat(2, 1fr);
+            gap: 15px;
+            margin-bottom: 20px;
+        }
+
+        .option-btn {
+            padding: 15px 20px;
+            border: 2px solid #e2e8f0;
+            border-radius: 15px;
+            background: white;
+            font-size: 1rem;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            text-align: center;
+            font-weight: 500;
+        }
+
+        .option-btn:hover {
+            border-color: #667eea;
+            background: #f7fafc;
+            transform: translateY(-2px);
+        }
+
+        .option-btn.selected {
+            background: #667eea;
+            color: white;
+            border-color: #667eea;
+        }
+
+        .option-btn.correct {
+            background: linear-gradient(135deg, #48bb78, #38a169);
+            border-color: #38a169;
+            color: white;
+            transform: scale(1.05);
+        }
+
+        .option-btn.incorrect {
+            background: linear-gradient(135deg, #f56565, #e53e3e);
+            border-color: #e53e3e;
+            color: white;
+        }
+
+        .explanation {
+            background: linear-gradient(135deg, #edf2f7, #e2e8f0);
+            padding: 20px;
+            border-radius: 15px;
+            margin-top: 20px;
+            border-left: 5px solid #48bb78;
+            display: none;
+            font-weight: 500;
+        }
+
+        .explanation.show {
+            display: block;
+            animation: slideIn 0.5s ease-out;
+        }
+
+        .feedback {
+            text-align: center;
+            padding: 15px;
+            border-radius: 15px;
+            margin-top: 15px;
+            font-weight: bold;
+            font-size: 1.1rem;
+        }
+
+        .feedback.success {
+            background: linear-gradient(135deg, #48bb78, #38a169);
+            color: white;
+        }
+
+        .feedback.error {
+            background: linear-gradient(135deg, #f56565, #e53e3e);
+            color: white;
+        }
+
+        @keyframes slideDown {
+            from { transform: translateY(-50px); opacity: 0; }
+            to { transform: translateY(0); opacity: 1; }
+        }
+
+        @keyframes slideUp {
+            from { transform: translateY(50px); opacity: 0; }
+            to { transform: translateY(0); opacity: 1; }
+        }
+
+        @keyframes fadeIn {
+            from { opacity: 0; transform: scale(0.9); }
+            to { opacity: 1; transform: scale(1); }
+        }
+
+        @keyframes slideIn {
+            from { transform: translateX(-20px); opacity: 0; }
+            to { transform: translateX(0); opacity: 1; }
+        }
+
+        @media (max-width: 768px) {
+            .container { padding: 15px; }
+            .header h1 { font-size: 2.2rem; }
+            .header p { font-size: 1.1rem; }
+            .activities-grid { grid-template-columns: 1fr; }
+            .options-grid { grid-template-columns: 1fr; }
+            .filter-buttons { flex-direction: column; align-items: center; }
+            .filter-btn { width: 200px; }
+            .bncc-code:hover::after {
+                width: 250px;
+                left: 0;
+                transform: translateX(0);
+            }
+            .global-actions {
+                flex-direction: column;
+                align-items: center;
+            }
+            .global-btn {
+                width: 200px;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <div class="header">
+            <h1>🔢 Tabuadas Completas BNCC</h1>
+            <p>Todas as multiplicações de 1 a 10 - 100 atividades interativas</p>
+        </div>
+
+        <div class="score-section">
+            <div class="score-grid">
+                <div class="score-card">
+                    <h3>Tabuada do 1</h3>
+                    <div class="score" id="score-1">0</div>
+                </div>
+                <div class="score-card">
+                    <h3>Tabuada do 2</h3>
+                    <div class="score" id="score-2">0</div>
+                </div>
+                <div class="score-card">
+                    <h3>Tabuada do 3</h3>
+                    <div class="score" id="score-3">0</div>
+                </div>
+                <div class="score-card">
+                    <h3>Tabuada do 4</h3>
+                    <div class="score" id="score-4">0</div>
+                </div>
+                <div class="score-card">
+                    <h3>Tabuada do 5</h3>
+                    <div class="score" id="score-5">0</div>
+                </div>
+                <div class="score-card">
+                    <h3>Tabuada do 6</h3>
+                    <div class="score" id="score-6">0</div>
+                </div>
+                <div class="score-card">
+                    <h3>Tabuada do 7</h3>
+                    <div class="score" id="score-7">0</div>
+                </div>
+                <div class="score-card">
+                    <h3>Tabuada do 8</h3>
+                    <div class="score" id="score-8">0</div>
+                </div>
+                <div class="score-card">
+                    <h3>Tabuada do 9</h3>
+                    <div class="score" id="score-9">0</div>
+                </div>
+                <div class="score-card">
+                    <h3>Tabuada do 10</h3>
+                    <div class="score" id="score-10">0</div>
+                </div>
+            </div>
+            
+            <div class="global-actions">
+                <button class="global-btn submit-all-btn" onclick="submitVisibleTables()">✅ Enviar Respostas</button>
+                <button class="global-btn reset-all-btn" onclick="resetVisibleTables()">🔄 Resetar</button>
+            </div>
+        </div>
+
+        <div class="filters">
+            <div class="filter-buttons">
+                <button class="filter-btn active" onclick="filterByTable('all')">Todas as Tabuadas</button>
+                <button class="filter-btn" onclick="filterByTable(1)">Tabuada do 1</button>
+                <button class="filter-btn" onclick="filterByTable(2)">Tabuada do 2</button>
+                <button class="filter-btn" onclick="filterByTable(3)">Tabuada do 3</button>
+                <button class="filter-btn" onclick="filterByTable(4)">Tabuada do 4</button>
+                <button class="filter-btn" onclick="filterByTable(5)">Tabuada do 5</button>
+                <button class="filter-btn" onclick="filterByTable(6)">Tabuada do 6</button>
+                <button class="filter-btn" onclick="filterByTable(7)">Tabuada do 7</button>
+                <button class="filter-btn" onclick="filterByTable(8)">Tabuada do 8</button>
+                <button class="filter-btn" onclick="filterByTable(9)">Tabuada do 9</button>
+                <button class="filter-btn" onclick="filterByTable(10)">Tabuada do 10</button>
+            </div>
+        </div>
+
+        <div class="activities-grid" id="activities-container">
+            <!-- As atividades serão inseridas aqui pelo JavaScript -->
+        </div>
+    </div>
+
+    <script>
+        // Base de dados completa das tabuadas com códigos BNCC
+        const tabuadas = [
+            // TABUADA DO 1 (1×1 a 1×10)
+            { id: "tab-1-1", table: 1, question: "1 × 1 = ?", options: ["0", "1", "2", "3"], correct: "1", explanation: "1 × 1 = 1. Qualquer número multiplicado por 1 é igual a ele mesmo.", bncc: "EF02MA07" },
+            { id: "tab-1-2", table: 1, question: "1 × 2 = ?", options: ["1", "2", "3", "4"], correct: "2", explanation: "1 × 2 = 2. Multiplicar por 1 não altera o valor do número.", bncc: "EF02MA07" },
+            { id: "tab-1-3", table: 1, question: "1 × 3 = ?", options: ["2", "3", "4", "5"], correct: "3", explanation: "1 × 3 = 3. Esta é a propriedade da multiplicação por 1.", bncc: "EF02MA07" },
+            { id: "tab-1-4", table: 1, question: "1 × 4 = ?", options: ["3", "4", "5", "6"], correct: "4", explanation: "1 × 4 = 4. O resultado é sempre o próprio número.", bncc: "EF02MA07" },
+            { id: "tab-1-5", table: 1, question: "1 × 5 = ?", options: ["4", "5", "6", "7"], correct: "5", explanation: "1 × 5 = 5. Multiplicar por 1 mantém o valor original.", bncc: "EF02MA07" },
+            { id: "tab-1-6", table: 1, question: "1 × 6 = ?", options: ["5", "6", "7", "8"], correct: "6", explanation: "1 × 6 = 6. Propriedade fundamental da multiplicação por 1.", bncc: "EF02MA07" },
+            { id: "tab-1-7", table: 1, question: "1 × 7 = ?", options: ["6", "7", "8", "9"], correct: "7", explanation: "1 × 7 = 7. O número permanece inalterado.", bncc: "EF02MA07" },
+            { id: "tab-1-8", table: 1, question: "1 × 8 = ?", options: ["7", "8", "9", "10"], correct: "8", explanation: "1 × 8 = 8. Elemento neutro da multiplicação.", bncc: "EF02MA07" },
+            { id: "tab-1-9", table: 1, question: "1 × 9 = ?", options: ["8", "9", "10", "11"], correct: "9", explanation: "1 × 9 = 9. Sempre resulta no próprio número.", bncc: "EF02MA07" },
+            { id: "tab-1-10", table: 1, question: "1 × 10 = ?", options: ["9", "10", "11", "12"], correct: "10", explanation: "1 × 10 = 10. Última multiplicação da tabuada do 1.", bncc: "EF02MA07" },
+
+            // TABUADA DO 2 (2×1 a 2×10)
+            { id: "tab-2-1", table: 2, question: "2 × 1 = ?", options: ["1", "2", "3", "4"], correct: "2", explanation: "2 × 1 = 2. Qualquer número multiplicado por 1 é ele mesmo.", bncc: "EF02MA07" },
+            { id: "tab-2-2", table: 2, question: "2 × 2 = ?", options: ["2", "4", "6", "8"], correct: "4", explanation: "2 × 2 = 4. É o mesmo que somar 2 + 2 = 4.", bncc: "EF02MA07" },
+            { id: "tab-2-3", table: 2, question: "2 × 3 = ?", options: ["4", "6", "8", "10"], correct: "6", explanation: "2 × 3 = 6. É o mesmo que somar 3 + 3 = 6.", bncc: "EF02MA07" },
+            { id: "tab-2-4", table: 2, question: "2 × 4 = ?", options: ["6", "8", "10", "12"], correct: "8", explanation: "2 × 4 = 8. Dobrar o 4 resulta em 8.", bncc: "EF02MA07" },
+            { id: "tab-2-5", table: 2, question: "2 × 5 = ?", options: ["8", "10", "12", "14"], correct: "10", explanation: "2 × 5 = 10. Dobrar o 5 resulta em 10.", bncc: "EF02MA07" },
+            { id: "tab-2-6", table: 2, question: "2 × 6 = ?", options: ["10", "12", "14", "16"], correct: "12", explanation: "2 × 6 = 12. É o dobro de 6.", bncc: "EF02MA07" },
+            { id: "tab-2-7", table: 2, question: "2 × 7 = ?", options: ["12", "14", "16", "18"], correct: "14", explanation: "2 × 7 = 14. Dobrar o 7 resulta em 14.", bncc: "EF02MA07" },
+            { id: "tab-2-8", table: 2, question: "2 × 8 = ?", options: ["14", "16", "18", "20"], correct: "16", explanation: "2 × 8 = 16. Multiplicar por 2 é dobrar o número.", bncc: "EF02MA07" },
+            { id: "tab-2-9", table: 2, question: "2 × 9 = ?", options: ["16", "18", "20", "22"], correct: "18", explanation: "2 × 9 = 18. Dobrar o 9 resulta em 18.", bncc: "EF02MA07" },
+            { id: "tab-2-10", table: 2, question: "2 × 10 = ?", options: ["18", "20", "22", "24"], correct: "20", explanation: "2 × 10 = 20. Dobrar o 10 resulta em 20.", bncc: "EF02MA07" },
+
+            // (Continua com as outras tabuadas do 3 ao 10...)
+            // TABUADA DO 3 (3×1 a 3×10)
+            { id: "tab-3-1", table: 3, question: "3 × 1 = ?", options: ["1", "3", "6", "9"], correct: "3", explanation: "3 × 1 = 3. Qualquer número multiplicado por 1 é ele mesmo.", bncc: "EF03MA03" },
+            { id: "tab-3-2", table: 3, question: "3 × 2 = ?", options: ["3", "6", "9", "12"], correct: "6", explanation: "3 × 2 = 6. É o mesmo que somar 3 + 3 = 6.", bncc: "EF03MA03" },
+            { id: "tab-3-3", table: 3, question: "3 × 3 = ?", options: ["6", "9", "12", "15"], correct: "9", explanation: "3 × 3 = 9. É o mesmo que somar 3 + 3 + 3 = 9.", bncc: "EF03MA03" },
+            { id: "tab-3-4", table: 3, question: "3 × 4 = ?", options: ["9", "12", "15", "18"], correct: "12", explanation: "3 × 4 = 12. Soma-se o 3 quatro vezes: 3+3+3+3=12.", bncc: "EF03MA03" },
+            { id: "tab-3-5", table: 3, question: "3 × 5 = ?", options: ["12", "15", "18", "21"], correct: "15", explanation: "3 × 5 = 15. Três grupos de cinco: 3+3+3+3+3=15.", bncc: "EF03MA03" },
+            { id: "tab-3-6", table: 3, question: "3 × 6 = ?", options: ["15", "18", "21", "24"], correct: "18", explanation: "3 × 6 = 18. Seis grupos de três: 3×6=18.", bncc: "EF03MA03" },
+            { id: "tab-3-7", table: 3, question: "3 × 7 = ?", options: ["18", "21", "24", "27"], correct: "21", explanation: "3 × 7 = 21. Soma-se o 3 sete vezes: 3+3+3+3+3+3+3=21.", bncc: "EF03MA03" },
+            { id: "tab-3-8", table: 3, question: "3 × 8 = ?", options: ["21", "24", "27", "30"], correct: "24", explanation: "3 × 8 = 24. Oito grupos de três resulta em 24.", bncc: "EF03MA03" },
+            { id: "tab-3-9", table: 3, question: "3 × 9 = ?", options: ["24", "27", "30", "33"], correct: "27", explanation: "3 × 9 = 27. Dica: a soma dos dígitos (2+7=9) é múltiplo de 3.", bncc: "EF03MA03" },
+            { id: "tab-3-10", table: 3, question: "3 × 10 = ?", options: ["27", "30", "33", "36"], correct: "30", explanation: "3 × 10 = 30. Dez grupos de três resulta em 30.", bncc: "EF03MA03" },
+
+            // (Continua com as tabuadas do 4 ao 10...)
+            // TABUADA DO 4 (4×1 a 4×10)
+            { id: "tab-4-1", table: 4, question: "4 × 1 = ?", options: ["1", "4", "8", "12"], correct: "4", explanation: "4 × 1 = 4. Qualquer número multiplicado por 1 é ele mesmo.", bncc: "EF03MA03" },
+            { id: "tab-4-2", table: 4, question: "4 × 2 = ?", options: ["4", "8", "12", "16"], correct: "8", explanation: "4 × 2 = 8. É o mesmo que somar 4 + 4 = 8.", bncc: "EF03MA03" },
+            { id: "tab-4-3", table: 4, question: "4 × 3 = ?", options: ["8", "12", "16", "20"], correct: "12", explanation: "4 × 3 = 12. Três grupos de quatro: 4+4+4=12.", bncc: "EF03MA03" },
+            { id: "tab-4-4", table: 4, question: "4 × 4 = ?", options: ["12", "16", "20", "24"], correct: "16", explanation: "4 × 4 = 16. É o mesmo que somar 4 + 4 + 4 + 4 = 16.", bncc: "EF03MA03" },
+            { id: "tab-4-5", table: 4, question: "4 × 5 = ?", options: ["16", "20", "24", "28"], correct: "20", explanation: "4 × 5 = 20. Cinco grupos de quatro resulta em 20.", bncc: "EF03MA03" },
+            { id: "tab-4-6", table: 4, question: "4 × 6 = ?", options: ["20", "24", "28", "32"], correct: "24", explanation: "4 × 6 = 24. Multiplique por 2 e depois por 2 novamente: 6×2=12, 12×2=24.", bncc: "EF03MA03" },
+            { id: "tab-4-7", table: 4, question: "4 × 7 = ?", options: ["24", "28", "32", "36"], correct: "28", explanation: "4 × 7 = 28. Sete grupos de quatro resulta em 28.", bncc: "EF03MA03" },
+            { id: "tab-4-8", table: 4, question: "4 × 8 = ?", options: ["28", "32", "36", "40"], correct: "32", explanation: "4 × 8 = 32. Oito grupos de quatro resulta em 32.", bncc: "EF03MA03" },
+            { id: "tab-4-9", table: 4, question: "4 × 9 = ?", options: ["32", "36", "40", "44"], correct: "36", explanation: "4 × 9 = 36. Dica: 4 × 10 = 40, então 4 × 9 = 40 - 4 = 36.", bncc: "EF03MA03" },
+            { id: "tab-4-10", table: 4, question: "4 × 10 = ?", options: ["36", "40", "44", "48"], correct: "40", explanation: "4 × 10 = 40. Dez grupos de quatro resulta em 40.", bncc: "EF03MA03" },
+
+            // (Continua com as tabuadas do 5 ao 10...)
+            // TABUADA DO 5 (5×1 a 5×10)
+            { id: "tab-5-1", table: 5, question: "5 × 1 = ?", options: ["1", "5", "10", "15"], correct: "5", explanation: "5 × 1 = 5. Qualquer número multiplicado por 1 é ele mesmo.", bncc: "EF03MA03" },
+            { id: "tab-5-2", table: 5, question: "5 × 2 = ?", options: ["5", "10", "15", "20"], correct: "10", explanation: "5 × 2 = 10. É o mesmo que somar 5 + 5 = 10.", bncc: "EF03MA03" },
+            { id: "tab-5-3", table: 5, question: "5 × 3 = ?", options: ["10", "15", "20", "25"], correct: "15", explanation: "5 × 3 = 15. Três grupos de cinco: 5+5+5=15.", bncc: "EF03MA03" },
+            { id: "tab-5-4", table: 5, question: "5 × 4 = ?", options: ["15", "20", "25", "30"], correct: "20", explanation: "5 × 4 = 20. Quatro grupos de cinco resulta em 20.", bncc: "EF03MA03" },
+            { id: "tab-5-5", table: 5, question: "5 × 5 = ?", options: ["20", "25", "30", "35"], correct: "25", explanation: "5 × 5 = 25. Múltiplos de 5 sempre terminam em 0 ou 5.", bncc: "EF03MA03" },
+            { id: "tab-5-6", table: 5, question: "5 × 6 = ?", options: ["25", "30", "35", "40"], correct: "30", explanation: "5 × 6 = 30. Termina em 0 porque é múltiplo par de 5.", bncc: "EF03MA03" },
+            { id: "tab-5-7", table: 5, question: "5 × 7 = ?", options: ["30", "35", "40", "45"], correct: "35", explanation: "5 × 7 = 35. Termina em 5 porque é múltiplo ímpar de 5.", bncc: "EF03MA03" },
+            { id: "tab-5-8", table: 5, question: "5 × 8 = ?", options: ["35", "40", "45", "50"], correct: "40", explanation: "5 × 8 = 40. Termina em 0 porque é múltiplo par de 5.", bncc: "EF03MA03" },
+            { id: "tab-5-9", table: 5, question: "5 × 9 = ?", options: ["40", "45", "50", "55"], correct: "45", explanation: "5 × 9 = 45. Termina em 5 porque é múltiplo ímpar de 5.", bncc: "EF03MA03" },
+            { id: "tab-5-10", table: 5, question: "5 × 10 = ?", options: ["45", "50", "55", "60"], correct: "50", explanation: "5 × 10 = 50. Termina em 0 porque é múltiplo par de 5.", bncc: "EF03MA03" },
+
+            // (Continua com as tabuadas do 6 ao 10...)
+            // TABUADA DO 6 (6×1 a 6×10)
+            { id: "tab-6-1", table: 6, question: "6 × 1 = ?", options: ["1", "6", "12", "18"], correct: "6", explanation: "6 × 1 = 6. Qualquer número multiplicado por 1 é ele mesmo.", bncc: "EF04MA03" },
+            { id: "tab-6-2", table: 6, question: "6 × 2 = ?", options: ["6", "12", "18", "24"], correct: "12", explanation: "6 × 2 = 12. É o mesmo que somar 6 + 6 = 12.", bncc: "EF04MA03" },
+            { id: "tab-6-3", table: 6, question: "6 × 3 = ?", options: ["12", "18", "24", "30"], correct: "18", explanation: "6 × 3 = 18. Três grupos de seis resulta em 18.", bncc: "EF04MA03" },
+            { id: "tab-6-4", table: 6, question: "6 × 4 = ?", options: ["18", "24", "30", "36"], correct: "24", explanation: "6 × 4 = 24. É o mesmo que 4 × 6 = 24 (propriedade comutativa).", bncc: "EF04MA03" },
+            { id: "tab-6-5", table: 6, question: "6 × 5 = ?", options: ["24", "30", "36", "42"], correct: "30", explanation: "6 × 5 = 30. Cinco grupos de seis resulta em 30.", bncc: "EF04MA03" },
+            { id: "tab-6-6", table: 6, question: "6 × 6 = ?", options: ["30", "36", "42", "48"], correct: "36", explanation: "6 × 6 = 36. É um quadrado perfeito: 6² = 36.", bncc: "EF04MA03" },
+            { id: "tab-6-7", table: 6, question: "6 × 7 = ?", options: ["36", "42", "48", "54"], correct: "42", explanation: "6 × 7 = 42. Multiplique 6 × 7 = (6 × 5) + (6 × 2) = 30 + 12 = 42.", bncc: "EF04MA03" },
+            { id: "tab-6-8", table: 6, question: "6 × 8 = ?", options: ["42", "48", "54", "60"], correct: "48", explanation: "6 × 8 = 48. Oito grupos de seis resulta em 48.", bncc: "EF04MA03" },
+            { id: "tab-6-9", table: 6, question: "6 × 9 = ?", options: ["48", "54", "60", "66"], correct: "54", explanation: "6 × 9 = 54. Dica: 6 × 10 = 60, então 6 × 9 = 60 - 6 = 54.", bncc: "EF04MA03" },
+            { id: "tab-6-10", table: 6, question: "6 × 10 = ?", options: ["54", "60", "66", "72"], correct: "60", explanation: "6 × 10 = 60. Dez grupos de seis resulta em 60.", bncc: "EF04MA03" },
+
+            // (Continua com as tabuadas do 7 ao 10...)
+            // TABUADA DO 7 (7×1 a 7×10)
+            { id: "tab-7-1", table: 7, question: "7 × 1 = ?", options: ["1", "7", "14", "21"], correct: "7", explanation: "7 × 1 = 7. Qualquer número multiplicado por 1 é ele mesmo.", bncc: "EF04MA03" },
+            { id: "tab-7-2", table: 7, question: "7 × 2 = ?", options: ["7", "14", "21", "28"], correct: "14", explanation: "7 × 2 = 14. É o mesmo que somar 7 + 7 = 14.", bncc: "EF04MA03" },
+            { id: "tab-7-3", table: 7, question: "7 × 3 = ?", options: ["14", "21", "28", "35"], correct: "21", explanation: "7 × 3 = 21. É o mesmo que 3 × 7 = 21.", bncc: "EF04MA03" },
+            { id: "tab-7-4", table: 7, question: "7 × 4 = ?", options: ["21", "28", "35", "42"], correct: "28", explanation: "7 × 4 = 28. Quatro grupos de sete resulta em 28.", bncc: "EF04MA03" },
+            { id: "tab-7-5", table: 7, question: "7 × 5 = ?", options: ["28", "35", "42", "49"], correct: "35", explanation: "7 × 5 = 35. Cinco grupos de sete resulta em 35.", bncc: "EF04MA03" },
+            { id: "tab-7-6", table: 7, question: "7 × 6 = ?", options: ["35", "42", "49", "56"], correct: "42", explanation: "7 × 6 = 42. Seis grupos de sete resulta em 42.", bncc: "EF04MA03" },
+            { id: "tab-7-7", table: 7, question: "7 × 7 = ?", options: ["42", "49", "56", "63"], correct: "49", explanation: "7 × 7 = 49. Este é um quadrado perfeito: 7² = 49.", bncc: "EF04MA03" },
+            { id: "tab-7-8", table: 7, question: "7 × 8 = ?", options: ["49", "56", "63", "70"], correct: "56", explanation: "7 × 8 = 56. Uma das multiplicações mais importantes para decorar!", bncc: "EF04MA03" },
+            { id: "tab-7-9", table: 7, question: "7 × 9 = ?", options: ["56", "63", "70", "77"], correct: "63", explanation: "7 × 9 = 63. Nove grupos de sete resulta em 63.", bncc: "EF04MA03" },
+            { id: "tab-7-10", table: 7, question: "7 × 10 = ?", options: ["63", "70", "77", "84"], correct: "70", explanation: "7 × 10 = 70. Dez grupos de sete resulta em 70.", bncc: "EF04MA03" },
+
+            // (Continua com as tabuadas do 8 ao 10...)
+            // TABUADA DO 8 (8×1 a 8×10)
+            { id: "tab-8-1", table: 8, question: "8 × 1 = ?", options: ["1", "8", "16", "24"], correct: "8", explanation: "8 × 1 = 8. Qualquer número multiplicado por 1 é ele mesmo.", bncc: "EF04MA03" },
+            { id: "tab-8-2", table: 8, question: "8 × 2 = ?", options: ["8", "16", "24", "32"], correct: "16", explanation: "8 × 2 = 16. É o mesmo que somar 8 + 8 = 16.", bncc: "EF04MA03" },
+            { id: "tab-8-3", table: 8, question: "8 × 3 = ?", options: ["16", "24", "32", "40"], correct: "24", explanation: "8 × 3 = 24. Três grupos de oito resulta em 24.", bncc: "EF04MA03" },
+            { id: "tab-8-4", table: 8, question: "8 × 4 = ?", options: ["24", "32", "40", "48"], correct: "32", explanation: "8 × 4 = 32. Quatro grupos de oito resulta em 32.", bncc: "EF04MA03" },
+            { id: "tab-8-5", table: 8, question: "8 × 5 = ?", options: ["32", "40", "48", "56"], correct: "40", explanation: "8 × 5 = 40. É o mesmo que 5 × 8 = 40.", bncc: "EF04MA03" },
+            { id: "tab-8-6", table: 8, question: "8 × 6 = ?", options: ["40", "48", "56", "64"], correct: "48", explanation: "8 × 6 = 48. Dobre o 6 três vezes: 6→12→24→48.", bncc: "EF04MA03" },
+            { id: "tab-8-7", table: 8, question: "8 × 7 = ?", options: ["48", "56", "64", "72"], correct: "56", explanation: "8 × 7 = 56. Sete grupos de oito resulta em 56.", bncc: "EF04MA03" },
+            { id: "tab-8-8", table: 8, question: "8 × 8 = ?", options: ["56", "64", "72", "80"], correct: "64", explanation: "8 × 8 = 64. É um quadrado perfeito: 8² = 64.", bncc: "EF04MA03" },
+            { id: "tab-8-9", table: 8, question: "8 × 9 = ?", options: ["64", "72", "80", "88"], correct: "72", explanation: "8 × 9 = 72. Dica: 8 × 10 = 80, então 8 × 9 = 80 - 8 = 72.", bncc: "EF04MA03" },
+            { id: "tab-8-10", table: 8, question: "8 × 10 = ?", options: ["72", "80", "88", "96"], correct: "80", explanation: "8 × 10 = 80. Dez grupos de oito resulta em 80.", bncc: "EF04MA03" },
+
+            // (Continua com as tabuadas do 9 e 10...)
+            // TABUADA DO 9 (9×1 a 9×10)
+            { id: "tab-9-1", table: 9, question: "9 × 1 = ?", options: ["1", "9", "18", "27"], correct: "9", explanation: "9 × 1 = 9. Qualquer número multiplicado por 1 é ele mesmo.", bncc: "EF05MA03" },
+            { id: "tab-9-2", table: 9, question: "9 × 2 = ?", options: ["9", "18", "27", "36"], correct: "18", explanation: "9 × 2 = 18. É o mesmo que somar 9 + 9 = 18.", bncc: "EF05MA03" },
+            { id: "tab-9-3", table: 9, question: "9 × 3 = ?", options: ["18", "27", "36", "45"], correct: "27", explanation: "9 × 3 = 27. Três grupos de nove resulta em 27.", bncc: "EF05MA03" },
+            { id: "tab-9-4", table: 9, question: "9 × 4 = ?", options: ["27", "36", "45", "54"], correct: "36", explanation: "9 × 4 = 36. A soma dos dígitos é 3+6=9, confirmando que é múltiplo de 9.", bncc: "EF05MA03" },
+            { id: "tab-9-5", table: 9, question: "9 × 5 = ?", options: ["36", "45", "54", "63"], correct: "45", explanation: "9 × 5 = 45. Cinco grupos de nove resulta em 45.", bncc: "EF05MA03" },
+            { id: "tab-9-6", table: 9, question: "9 × 6 = ?", options: ["45", "54", "63", "72"], correct: "54", explanation: "9 × 6 = 54. Seis grupos de nove resulta em 54.", bncc: "EF05MA03" },
+            { id: "tab-9-7", table: 9, question: "9 × 7 = ?", options: ["54", "63", "72", "81"], correct: "63", explanation: "9 × 7 = 63. Soma dos dígitos: 6+3=9 ✓", bncc: "EF05MA03" },
+            { id: "tab-9-8", table: 9, question: "9 × 8 = ?", options: ["63", "72", "81", "90"], correct: "72", explanation: "9 × 8 = 72. Oito grupos de nove resulta em 72.", bncc: "EF05MA03" },
+            { id: "tab-9-9", table: 9, question: "9 × 9 = ?", options: ["72", "81", "90", "99"], correct: "81", explanation: "9 × 9 = 81. Quadrado perfeito: 9² = 81. Soma: 8+1=9 ✓", bncc: "EF05MA03" },
+            { id: "tab-9-10", table: 9, question: "9 × 10 = ?", options: ["81", "90", "99", "108"], correct: "90", explanation: "9 × 10 = 90. Dez grupos de nove resulta em 90.", bncc: "EF05MA03" },
+
+            // TABUADA DO 10 (10×1 a 10×10)
+            { id: "tab-10-1", table: 10, question: "10 × 1 = ?", options: ["1", "10", "20", "30"], correct: "10", explanation: "10 × 1 = 10. Qualquer número multiplicado por 1 é ele mesmo.", bncc: "EF05MA03" },
+            { id: "tab-10-2", table: 10, question: "10 × 2 = ?", options: ["10", "20", "30", "40"], correct: "20", explanation: "10 × 2 = 20. É o mesmo que somar 10 + 10 = 20.", bncc: "EF05MA03" },
+            { id: "tab-10-3", table: 10, question: "10 × 3 = ?", options: ["13", "23", "30", "33"], correct: "30", explanation: "10 × 3 = 30. Multiplicar por 10 é só acrescentar um zero.", bncc: "EF05MA03" },
+            { id: "tab-10-4", table: 10, question: "10 × 4 = ?", options: ["14", "34", "40", "44"], correct: "40", explanation: "10 × 4 = 40. Quatro grupos de dez resulta em 40.", bncc: "EF05MA03" },
+            { id: "tab-10-5", table: 10, question: "10 × 5 = ?", options: ["15", "45", "50", "55"], correct: "50", explanation: "10 × 5 = 50. Cinco grupos de dez resulta em 50.", bncc: "EF05MA03" },
+            { id: "tab-10-6", table: 10, question: "10 × 6 = ?", options: ["16", "56", "60", "66"], correct: "60", explanation: "10 × 6 = 60. Seis grupos de dez resulta em 60.", bncc: "EF05MA03" },
+            { id: "tab-10-7", table: 10, question: "10 × 7 = ?", options: ["17", "67", "70", "77"], correct: "70", explanation: "10 × 7 = 70. Regra: número + zero = resultado.", bncc: "EF05MA03" },
+            { id: "tab-10-8", table: 10, question: "10 × 8 = ?", options: ["18", "78", "80", "88"], correct: "80", explanation: "10 × 8 = 80. Oito grupos de dez resulta em 80.", bncc: "EF05MA03" },
+            { id: "tab-10-9", table: 10, question: "10 × 9 = ?", options: ["19", "89", "90", "99"], correct: "90", explanation: "10 × 9 = 90. Nove grupos de dez resulta em 90.", bncc: "EF05MA03" },
+            { id: "tab-10-10", table: 10, question: "10 × 10 = ?", options: ["20", "100", "110", "1000"], correct: "100", explanation: "10 × 10 = 100. Base do nosso sistema decimal!", bncc: "EF05MA03" }
+        ];
+
+        // Sistema de pontuação
+        const scores = {
+            1: 0, 2: 0, 3: 0, 4: 0, 5: 0,
+            6: 0, 7: 0, 8: 0, 9: 0, 10: 0
+        };
+
+        // Armazenar respostas selecionadas
+        const selectedAnswers = {};
+
+        let currentFilter = 'all';
+
+        // Função para obter descrição BNCC
+        function getBnccDescription(code) {
+            const descriptions = {
+                'EF02MA07': {
+                    title: 'EF02MA07 - Resolver problemas de multiplicação',
+                    description: 'Resolver e elaborar problemas de multiplicação (por 2, 3, 4 e 5) com a ideia de adição de parcelas iguais, utilizando estratégias e formas de registro pessoais.'
+                },
+                'EF03MA03': {
+                    title: 'EF03MA03 - Construir fatos básicos da multiplicação',
+                    description: 'Construir e utilizar fatos básicos da multiplicação (por 2, 3, 4 e 5) para o cálculo mental ou escrito.'
+                },
+                'EF04MA03': {
+                    title: 'EF04MA03 - Resolver problemas com operações básicas',
+                    description: 'Resolver problemas com números naturais envolvendo adição, subtração, multiplicação e divisão, utilizando estratégias diversas (cálculo mental, algoritmos, estimativas).'
+                },
+                'EF05MA03': {
+                    title: 'EF05MA03 - Operações com números naturais e racionais',
+                    description: 'Resolver problemas com números naturais e racionais (forma fracionária e decimal) envolvendo as quatro operações básicas, utilizando estratégias de cálculo exato ou aproximado.'
+                }
+            };
+            
+            const defaultMsg = 'Competência BNCC não encontrada';
+            return descriptions[code] 
+                ? `${descriptions[code].title}\n${descriptions[code].description}` 
+                : defaultMsg;
+        }
+
+        // Função para embaralhar array (Fisher-Yates)
+        function shuffleArray(array) {
+            for (let i = array.length - 1; i > 0; i--) {
+                const j = Math.floor(Math.random() * (i + 1));
+                [array[i], array[j]] = [array[j], array[i]];
+            }
+            return array;
+        }
+
+        // Função para renderizar atividades
+        function renderActivities(filter = 'all') {
+            const container = document.getElementById('activities-container');
+            container.innerHTML = '';
+
+            let filteredTabuadas = filter === 'all' 
+                ? [...tabuadas]
+                : tabuadas.filter(item => item.table === filter);
+
+            // Embaralha as questões
+            filteredTabuadas = shuffleArray(filteredTabuadas);
+
+            filteredTabuadas.forEach(item => {
+                const card = document.createElement('div');
+                card.className = 'activity-card';
+                card.id = item.id;
+
+                // Embaralha as opções de resposta
+                const shuffledOptions = shuffleArray([...item.options]);
+                
+                card.innerHTML = `
+                    <div class="activity-header">
+                        <div class="activity-title">Tabuada do ${item.table}</div>
+                        <div class="bncc-code" title="${getBnccDescription(item.bncc)}">${item.bncc}</div>
+                    </div>
+                    <div class="activity-content">
+                        <div class="question">${item.question}</div>
+                        <div class="options-grid">
+                            ${shuffledOptions.map(option => 
+                                `<button class="option-btn" onclick="selectOption('${item.id}', '${option}')">${option}</button>`
+                            ).join('')}
+                        </div>
+                        <div class="explanation">${item.explanation}</div>
+                    </div>
+                `;
+
+                container.appendChild(card);
+            });
+        }
+
+        // Função para selecionar uma opção
+        function selectOption(cardId, option) {
+            const card = document.getElementById(cardId);
+            const buttons = card.querySelectorAll('.option-btn');
+            
+            // Remove a seleção de todos os botões
+            buttons.forEach(btn => {
+                btn.classList.remove('selected');
+            });
+            
+            // Adiciona a seleção ao botão clicado
+            const selectedBtn = Array.from(buttons).find(btn => btn.textContent === option);
+            selectedBtn.classList.add('selected');
+            
+            // Armazena a resposta selecionada
+            selectedAnswers[cardId] = option;
+        }
+
+        // Função para enviar as tabuadas visíveis - ATUALIZADA
+        function submitVisibleTables() {
+            const visibleQuestions = Array.from(document.querySelectorAll('.activity-card'))
+                .map(card => tabuadas.find(item => item.id === card.id))
+                .filter(question => question !== undefined);
+
+            if (visibleQuestions.length === 0) {
+                alert("Nenhuma questão visível para enviar!");
+                return;
+            }
+
+            let hasUnanswered = false;
+            let correctCount = 0;
+
+            // Verifica se todas as questões visíveis foram respondidas
+            visibleQuestions.forEach(question => {
+                if (!selectedAnswers[question.id]) {
+                    hasUnanswered = true;
+                }
+            });
+
+            if (hasUnanswered) {
+                alert("Por favor, responda todas as questões visíveis antes de enviar.");
+                return;
+            }
+
+            // Processa cada questão visível
+            visibleQuestions.forEach(question => {
+                const card = document.getElementById(question.id);
+                const correct = question.correct;
+                const selected = selectedAnswers[question.id];
+                const buttons = card.querySelectorAll('.option-btn');
+                const explanation = card.querySelector('.explanation');
+
+                buttons.forEach(btn => {
+                    btn.disabled = true;
+                    if (btn.textContent === correct) {
+                        btn.classList.add('correct');
+                    } else if (btn.textContent === selected && selected !== correct) {
+                        btn.classList.add('incorrect');
+                    }
+                });
+
+                explanation.classList.add('show');
+
+                if (selected === correct) {
+                    correctCount++;
+                    scores[question.table] = (scores[question.table] || 0) + 1;
+                }
+            });
+
+            updateScoreDisplay();
+            alert(`Você acertou ${correctCount} de ${visibleQuestions.length} questões visíveis!`);
+        }
+
+        // Função para resetar as tabuadas visíveis - ATUALIZADA
+        function resetVisibleTables() {
+            const visibleQuestions = Array.from(document.querySelectorAll('.activity-card'))
+                .map(card => tabuadas.find(item => item.id === card.id))
+                .filter(question => question !== undefined);
+
+            if (visibleQuestions.length === 0) {
+                alert("Nenhuma questão visível para resetar!");
+                return;
+            }
+
+            // Reseta cada questão visível
+            visibleQuestions.forEach(question => {
+                const card = document.getElementById(question.id);
+                const buttons = card.querySelectorAll('.option-btn');
+                const explanation = card.querySelector('.explanation');
+
+                buttons.forEach(btn => {
+                    btn.disabled = false;
+                    btn.classList.remove('selected', 'correct', 'incorrect');
+                });
+
+                explanation.classList.remove('show');
+                delete selectedAnswers[question.id];
+            });
+
+            // Atualiza a pontuação apenas das tabuadas afetadas
+            const affectedTables = new Set(visibleQuestions.map(q => q.table));
+            affectedTables.forEach(table => {
+                scores[table] = 0;
+            });
+
+            updateScoreDisplay();
+            alert(`${visibleQuestions.length} questão(s) resetada(s) com sucesso!`);
+        }
+
+        // Função para atualizar pontuação
+        function updateScoreDisplay() {
+            for (let i = 1; i <= 10; i++) {
+                document.getElementById(`score-${i}`).textContent = scores[i];
+            }
+        }
+
+        // Função para filtrar por tabuada
+        function filterByTable(table) {
+            currentFilter = table;
+            renderActivities(table);
+
+            // Atualizar botões ativos
+            document.querySelectorAll('.filter-btn').forEach(btn => {
+                btn.classList.remove('active');
+            });
+            event.target.classList.add('active');
+        }
+
+        // Inicializar aplicação
+        document.addEventListener('DOMContentLoaded', function() {
+            renderActivities();
+            updateScoreDisplay();
+        });
+    </script>
+</body>
+</html>
