@@ -786,11 +786,22 @@ function resetGame() {
   errorBackdrop.classList.remove('open');
 }
 
+function avisarInfoKidsConclusao(detalhes) {
+  try {
+    if (window.__infokidsConcluidoEnviado) return;
+    window.__infokidsConcluidoEnviado = true;
+    var payload = Object.assign({ tipo: "INFOKIDS_ATIVIDADE_CONCLUIDA", concluido: true }, detalhes || {});
+    var destino = window.parent !== window ? window.parent : window.opener;
+    if (destino) destino.postMessage(payload, "*");
+  } catch (e) {}
+}
+
 function checkState() {
   const itemsArea = document.querySelector('.items-area');
 
   // VITÓRIA
   if (currentItems.length === 0) {
+    avisarInfoKidsConclusao({ jogo: 'Lixeira virtual-CL', acertos: score, nivel: NIVEL1 ? 1 : 2 });
     setMessage('🎉 PARABÉNS! VOCÊ VENCEU! 🎉', 'good');
     const msg = NIVEL1
       ? `<h3 style="color:#01696f;">INCRÍVEL! Você separou tudo! 🌟</h3>

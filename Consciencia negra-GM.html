@@ -939,6 +939,16 @@
             // A barra de progresso não é atualizada aqui, só no "Próxima Pergunta" ou "Fim do Jogo"
         }
 
+        function avisarInfoKidsConclusao(detalhes) {
+  try {
+    if (window.__infokidsConcluidoEnviado) return;
+    window.__infokidsConcluidoEnviado = true;
+    var payload = Object.assign({ tipo: "INFOKIDS_ATIVIDADE_CONCLUIDA", concluido: true }, detalhes || {});
+    var destino = window.parent !== window ? window.parent : window.opener;
+    if (destino) destino.postMessage(payload, "*");
+  } catch (e) {}
+}
+
         function endGame() {
             const date = new Date();
             const b = scoreBreakdown(score, revScore, lives);
@@ -959,6 +969,7 @@
                 code: code
             });
             localStorage.setItem('gameHistory', JSON.stringify(gameHistory));
+            avisarInfoKidsConclusao({ jogo: 'Consciencia negra-GM', pontos: b.total, acertos: score, vidas: lives });
 
             // Mostra o resultado; ao confirmar, limpa os dados e inicia nova rodada para outro aluno
             showMessage('Fim do jogo! 🎉', `${studentName}\n${b.text}`, resetForNextStudent, 'Próximo aluno');
