@@ -220,6 +220,17 @@ textarea.res-in{font-family:ui-monospace,Consolas,monospace;font-size:.9rem;word
   </div>
 </div>
 
+<div class="ov" id="ovNomeIni" role="dialog" aria-modal="true" aria-labelledby="nomeIniT">
+  <div class="box">
+    <div class="big" aria-hidden="true">🏅</div>
+    <h2 id="nomeIniT">Vamos começar!</h2>
+    <p>Escreva o seu nome para começar a atividade.</p>
+    <p style="margin:0 0 16px;text-align:left"><label for="nomeIniIn" style="font-weight:700;color:var(--ink)">Nome do aluno</label>
+    <input id="nomeIniIn" class="res-in" maxlength="40" autocomplete="off" placeholder="Escreva seu nome"></p>
+    <button class="btn" id="nomeIniOk" type="button">Começar</button>
+  </div>
+</div>
+
 <script>
 (function(){
 "use strict";
@@ -256,6 +267,56 @@ function norm(s){return s.normalize("NFD").replace(/[\u0300-\u036f]/g,"").toLowe
 function byAlpha(a,b){return norm(a.nome).localeCompare(norm(b.nome),"pt-BR");}
 function shuffle(a){a=a.slice();for(var i=a.length-1;i>0;i--){var j=Math.floor(Math.random()*(i+1));var t=a[i];a[i]=a[j];a[j]=t;}return a;}
 function $(id){return document.getElementById(id);}
+
+/* ===== Integração InfoKids: avisa o portal quando o aluno conclui a atividade ===== */
+function avisarInfoKidsConclusao(detalhes = {}) {
+  try {
+    const payload = {
+      tipo: 'INFOKIDS_ATIVIDADE_CONCLUIDA',
+      concluido: true,
+      ...detalhes,
+    };
+    const destino = window.parent !== window ? window.parent : window.opener;
+    if (destino) {
+      destino.postMessage(payload, '*');
+    }
+  } catch (e) {
+    // Ignora silenciosamente se estiver rodando fora do portal
+  }
+}
+var infoKidsAvisado=false; /* garante 1 aviso por partida */
+function avisaConclusaoInfoKids(){
+  if(infoKidsAvisado)return;
+  infoKidsAvisado=true;
+  avisarInfoKidsConclusao({ jogo: 'esportes-olimpicos' });
+}
+
+/* ===== Integração InfoKids: recebe o aluno logado no portal (só o nome, que aparece já preenchido ao final) ===== */
+var nomeInfoKids="";
+function avisarInfoKidsPronto(){
+  try{
+    var destino=window.parent!==window?window.parent:window.opener;
+    if(destino){destino.postMessage({tipo:'INFOKIDS_PRONTO',jogo:'esportes-olimpicos'},'*');}
+  }catch(e){/* fora do portal: ignora silenciosamente */}
+}
+window.addEventListener('message',function(e){
+  try{
+    var d=e.data;
+    if(!d||d.tipo!=='INFOKIDS_ALUNO_IDENTIFICADO')return;
+    /* só aceita de quem embutiu/abriu o jogo (o portal), nunca de outra janela */
+    var doPai=window.parent!==window&&e.source===window.parent;
+    var doOpener=!!window.opener&&e.source===window.opener;
+    if(!doPai&&!doOpener)return;
+    if(d.logado!==true||d.visitante===true||typeof d.nome!=='string')return;
+    var n=limpaNome(d.nome);
+    if(n){
+      nomeInfoKids=n;
+      var ini=$("nomeIniIn");
+      if(ini&&$("ovNomeIni").classList.contains("on")&&limpaNome(ini.value)===""){ini.value=n;atualizaNomeIni();}
+    }
+  }catch(err){/* ignora mensagem inesperada */}
+});
+window.addEventListener('load',avisarInfoKidsPronto);
 
 /* ===== Estado ===== */
 var nivel="Fácil", itens=[], gabarito=[], slots=[], selecionado=null;
@@ -450,7 +511,8 @@ var nomeSalvo="", acaoNome=null, arquivoFinal=null;
 function limpaNome(v){return String(v).replace(/[\u0000-\u001f\u007f]/g," ").replace(/\s+/g," ").trim().slice(0,40);}
 function atualizaNome(){$("nomeOk").disabled=EXIGIR_NOME&&limpaNome($("nomeIn").value)==="";}
 function pedeNome(fn){
-  acaoNome=fn;$("nomeIn").value=nomeSalvo;
+  if(nomePerguntado){if(fn)fn();return;} /* o nome já foi pedido no início: salva direto */
+  acaoNome=fn;$("nomeIn").value=nomeSalvo||nomeInfoKids;
   $("ovNome").classList.add("on");atualizaNome();$("nomeIn").focus();
 }
 function confirmaNome(){
@@ -466,6 +528,28 @@ $("ovNome").addEventListener("keydown",function(e){
   if(e.key!=="Tab")return;
   e.preventDefault();
   var a=$("nomeIn"),b=$("nomeOk"),l=b.disabled?[a]:[a,b],i=l.indexOf(document.activeElement);
+  l[e.shiftKey?(i<=0?l.length-1:i-1):(i<0||i===l.length-1?0:i+1)].focus();
+});
+/* ===== Modal do nome do aluno (pedido ao começar, e de novo em "Jogar de novo") ===== */
+var nomePerguntado=false;
+function atualizaNomeIni(){$("nomeIniOk").disabled=EXIGIR_NOME&&limpaNome($("nomeIniIn").value)==="";}
+function pedeNomeInicio(){
+  nomePerguntado=false;
+  $("nomeIniIn").value=nomeInfoKids;
+  $("ovNomeIni").classList.add("on");atualizaNomeIni();$("nomeIniIn").focus();
+}
+function confirmaNomeInicio(){
+  if($("nomeIniOk").disabled)return;
+  nomeSalvo=limpaNome($("nomeIniIn").value);nomePerguntado=true;
+  $("ovNomeIni").classList.remove("on");
+}
+$("nomeIniIn").addEventListener("input",atualizaNomeIni);
+$("nomeIniIn").addEventListener("keydown",function(e){if(e.key==="Enter"){e.preventDefault();confirmaNomeInicio();}});
+$("nomeIniOk").addEventListener("click",confirmaNomeInicio);
+$("ovNomeIni").addEventListener("keydown",function(e){
+  if(e.key!=="Tab")return;
+  e.preventDefault();
+  var a=$("nomeIniIn"),b=$("nomeIniOk"),l=b.disabled?[a]:[a,b],i=l.indexOf(document.activeElement);
   l[e.shiftKey?(i<=0?l.length-1:i-1):(i<0||i===l.length-1?0:i+1)].focus();
 });
 $("ovB2").addEventListener("click",function(){if(arquivoFinal)baixaArquivo(arquivoFinal);});
@@ -614,10 +698,11 @@ $("check").addEventListener("click",function(){
       });
     }else{
       jogoFim=true;montaNiveis();
+      avisaConclusaoInfoKids();
       pedeNome(function(){
       arquivoFinal={cod:textoResultado(),nome:nomeArquivo()};baixaArquivo(arquivoFinal);
       abreOverlay("🏆","Parabéns, campeão!","Você fez "+pontos+" de "+MAX_PONTOS+" pontos. O resultado foi salvo em um arquivo .txt.","Jogar de novo",function(){
-        nomeSalvo="";arquivoFinal=null;jogoFim=false;nivel=NOMES[0];vidas=VIDAS_MAX;vidasEntrada=VIDAS_MAX;pontos=0;pontosEntrada=0;resultados=[];mostraPontos();montaNiveis();novoJogo();mostraInfo();
+        nomeSalvo="";arquivoFinal=null;jogoFim=false;infoKidsAvisado=false;nivel=NOMES[0];vidas=VIDAS_MAX;vidasEntrada=VIDAS_MAX;pontos=0;pontosEntrada=0;resultados=[];mostraPontos();montaNiveis();novoJogo();mostraInfo();pedeNomeInicio();
       });
       $("ovB2").textContent="💾 Baixar de novo";$("ovB2").hidden=false;
       });
@@ -702,7 +787,7 @@ function mostraInfo(){
   });
 })();
 
-montaNiveis();novoJogo();mostraInfo();
+montaNiveis();novoJogo();mostraInfo();pedeNomeInicio();
 })();
 </script>
 </body>
