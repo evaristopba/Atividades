@@ -209,6 +209,23 @@
     { texto: "Joana tem 5 bonecas de pano e 4 de plástico. Marcela tem o dobro de bonecas. Quantas bonecas Marcela tem?", opcoes: [9, 16, 18], certa: 18, img: "https://i.postimg.cc/BZhKFgmx/P-09.png" },
     { texto: "Um gato tem 6 fios de bigode. Quantos fios de bigode têm 4 gatos?", opcoes: [10, 20, 24], certa: 24, img: "https://i.postimg.cc/NFP2wsys/P-10.png" }
   ];
+  /* ===== Integração InfoKids: avisa o portal quando o aluno conclui a atividade ===== */
+  function avisarInfoKidsConclusao(detalhes = {}) {
+    try {
+      const payload = {
+        tipo: 'INFOKIDS_ATIVIDADE_CONCLUIDA',
+        concluido: true,
+        ...detalhes,
+      };
+      const destino = window.parent !== window ? window.parent : window.opener;
+      if (destino) {
+        destino.postMessage(payload, '*');
+      }
+    } catch (e) {
+      // Ignora silenciosamente se estiver rodando fora do portal
+    }
+  }
+  let infoKidsAvisado = false;   // garante 1 aviso por partida
   const ATIV = "problemas2";   // identifica a atividade no arquivo de progresso
   const VIDAS_INICIAIS = 3;
 
@@ -294,6 +311,7 @@
 
     // recomeça tudo: zera pontos e andamento das atividades e volta para a primeira
     function reiniciar() {
+      infoKidsAvisado = false;
       feito.fill(false); pts.fill(0);
       jogos.forEach(j => j.iniciar());
       atualizar();
@@ -327,6 +345,7 @@
         feito[i] = ok;
         pts[i] = ok ? Math.max(0, Number(o.p[i]) || 0) : 0;
       }
+      infoKidsAvisado = false;
       $("nome").value = o.n.slice(0, 40);
       for (let i = 0; i < ABAS.length; i++) {
         if (feito[i]) { tela(i); continue; }
@@ -523,7 +542,13 @@
         msg.textContent = "🎉 Muito bem!";
         setTimeout(() => {
           if (r !== rodada) return;
-          feitas.size >= N ? vitoria() : mostrarCaixas();
+          if (feitas.size >= N) {
+            if (!infoKidsAvisado) {
+              infoKidsAvisado = true;
+              avisarInfoKidsConclusao({ jogo: 'situacao-problemas-ii' });
+            }
+            vitoria();
+          } else mostrarCaixas();
         }, 1200);
         return;
       }
