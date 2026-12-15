@@ -280,6 +280,29 @@ function avisaConclusaoInfoKids(){
   avisarInfoKidsConclusao({ jogo: 'esportes-olimpicos' });
 }
 
+/* ===== Integração InfoKids: recebe o aluno logado no portal (só o nome, que aparece já preenchido ao final) ===== */
+var nomeInfoKids="";
+function avisarInfoKidsPronto(){
+  try{
+    var destino=window.parent!==window?window.parent:window.opener;
+    if(destino){destino.postMessage({tipo:'INFOKIDS_PRONTO',jogo:'esportes-olimpicos'},'*');}
+  }catch(e){/* fora do portal: ignora silenciosamente */}
+}
+window.addEventListener('message',function(e){
+  try{
+    var d=e.data;
+    if(!d||d.tipo!=='INFOKIDS_ALUNO_IDENTIFICADO')return;
+    /* só aceita de quem embutiu/abriu o jogo (o portal), nunca de outra janela */
+    var doPai=window.parent!==window&&e.source===window.parent;
+    var doOpener=!!window.opener&&e.source===window.opener;
+    if(!doPai&&!doOpener)return;
+    if(d.logado!==true||d.visitante===true||typeof d.nome!=='string')return;
+    var n=limpaNome(d.nome);
+    if(n)nomeInfoKids=n;
+  }catch(err){/* ignora mensagem inesperada */}
+});
+window.addEventListener('load',avisarInfoKidsPronto);
+
 /* ===== Estado ===== */
 var nivel="Fácil", itens=[], gabarito=[], slots=[], selecionado=null;
 var NOMES=Object.keys(NIVEIS), VIDAS_MAX=3, vidas=VIDAS_MAX, vidasEntrada=VIDAS_MAX, jogoFim=false, acao=null;
@@ -473,7 +496,7 @@ var nomeSalvo="", acaoNome=null, arquivoFinal=null;
 function limpaNome(v){return String(v).replace(/[\u0000-\u001f\u007f]/g," ").replace(/\s+/g," ").trim().slice(0,40);}
 function atualizaNome(){$("nomeOk").disabled=EXIGIR_NOME&&limpaNome($("nomeIn").value)==="";}
 function pedeNome(fn){
-  acaoNome=fn;$("nomeIn").value=nomeSalvo;
+  acaoNome=fn;$("nomeIn").value=nomeSalvo||nomeInfoKids;
   $("ovNome").classList.add("on");atualizaNome();$("nomeIn").focus();
 }
 function confirmaNome(){

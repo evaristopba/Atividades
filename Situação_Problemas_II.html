@@ -226,6 +226,34 @@
     }
   }
   let infoKidsAvisado = false;   // garante 1 aviso por partida
+  /* ===== Integração InfoKids: recebe o aluno logado no portal (preenche o campo de nome) ===== */
+  function avisarInfoKidsPronto() {
+    try {
+      const destino = window.parent !== window ? window.parent : window.opener;
+      if (destino) {
+        destino.postMessage({ tipo: 'INFOKIDS_PRONTO', jogo: 'situacao-problemas-ii' }, '*');
+      }
+    } catch (e) {
+      // Ignora silenciosamente se estiver rodando fora do portal
+    }
+  }
+  window.addEventListener("message", e => {
+    try {
+      const d = e.data;
+      if (!d || d.tipo !== "INFOKIDS_ALUNO_IDENTIFICADO") return;
+      // Só aceita de quem embutiu/abriu o jogo (o portal), nunca de outra janela
+      const doPai = window.parent !== window && e.source === window.parent;
+      const doOpener = !!window.opener && e.source === window.opener;
+      if (!doPai && !doOpener) return;
+      if (d.logado !== true || d.visitante === true || typeof d.nome !== "string") return;
+      const campo = document.getElementById("nome");
+      const nome = d.nome.replace(/[\u0000-\u001f\u007f]/g, " ").replace(/\s+/g, " ").trim().slice(0, 40);
+      if (campo && nome) campo.value = nome;
+    } catch (err) {
+      // Ignora mensagem inesperada
+    }
+  });
+  window.addEventListener("load", avisarInfoKidsPronto);
   const ATIV = "problemas2";   // identifica a atividade no arquivo de progresso
   const VIDAS_INICIAIS = 3;
 
