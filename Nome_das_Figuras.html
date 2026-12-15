@@ -524,6 +524,7 @@
     function reiniciar() {
       for (let i = 0; i < ABAS.length; i++) { feito[i] = false; pts[i] = 0; acertos[i] = 0; erros[i] = 0; vx[i] = 0; }
       conclusao = null;
+      window.__infokidsConcluidoEnviado = false;   // nova partida: o InfoKids pode ser avisado de novo
       tempoMs = 0; mostrarTempo();
       $("nome").value = "";
       travarNome(false);
@@ -599,6 +600,7 @@
       conclusao = feito.every(Boolean) && typeof o.d === "string" && !isNaN(new Date(o.d)) ? o.d : null;
       $("nome").value = o.n.slice(0, 40);
       travarNome(!!o.n.trim());
+      window.__infokidsConcluidoEnviado = false;   // o aviso só sai quando esta partida for concluída ao vivo
       const t = Number(o.t);
       tempoMs = Number.isInteger(t) && t >= 0 && t <= 86400 ? t * 1000 : 0;
       mostrarTempo();
@@ -1568,6 +1570,38 @@
   (function boasVindas() {
     const $ = id => document.getElementById(id), tela = $("boas"), campo = $("boas-nome");
     const fechar = () => { tela.hidden = true; clearInterval(vigia); };
+
+    /* ===== Integração InfoKids: recebe o aluno logado no portal (só preenche o nome; o aluno confirma ou corrige) ===== */
+    let nomeInfoKids = "";
+    function avisarInfoKidsPronto() {
+      try {
+        const destino = window.parent !== window ? window.parent : window.opener;
+        if (destino) {
+          destino.postMessage({ tipo: "INFOKIDS_PRONTO", jogo: "Nome das Figuras" }, "*");
+        }
+      } catch (e) {
+        // Ignora silenciosamente se estiver rodando fora do portal
+      }
+    }
+    window.addEventListener("message", e => {
+      try {
+        const d = e.data;
+        if (!d || d.tipo !== "INFOKIDS_ALUNO_IDENTIFICADO") return;
+        // Só aceita de quem embutiu/abriu o jogo (o portal), nunca de outra janela
+        const doPai = window.parent !== window && e.source === window.parent;
+        const doOpener = !!window.opener && e.source === window.opener;
+        if (!doPai && !doOpener) return;
+        if (d.logado !== true || d.visitante === true || typeof d.nome !== "string") return;
+        const n = d.nome.replace(/[\u0000-\u001f\u007f]/g, " ").replace(/\s+/g, " ").trim().slice(0, 40);
+        if (!n) return;
+        nomeInfoKids = n;
+        // só preenche a tela de boas-vindas aberta e ainda vazia: não sobrescreve o que o aluno digitou
+        if (!tela.hidden && !campo.value.trim()) campo.value = n;
+      } catch (err) {
+        // Ignora mensagem inesperada
+      }
+    });
+    window.addEventListener("load", avisarInfoKidsPronto);
     function comecar() {
       const n = campo.value.trim().replace(/\s+/g, " ");
       if (n.length < 2) { $("boas-erro").textContent = "Digite seu nome (pelo menos 2 letras)."; campo.focus(); return; }
@@ -1578,7 +1612,7 @@
     // se o progresso for restaurado de um arquivo, o nome vem preenchido e a tela some
     let vigia = setInterval(() => { if ($("nome").value.trim()) fechar(); }, 300);
     function abrirTela() {   // usada pelo botão "Novo aluno"
-      $("boas-erro").textContent = ""; campo.value = ""; tela.hidden = false;
+      $("boas-erro").textContent = ""; campo.value = nomeInfoKids; tela.hidden = false;
       clearInterval(vigia); vigia = setInterval(() => { if ($("nome").value.trim()) fechar(); }, 300);
       campo.focus();
     }
