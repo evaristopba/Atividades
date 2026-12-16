@@ -168,7 +168,7 @@ function voltarPonto(){
   const nm=S.name,b=S.best;
   FIM=null;tick();const ms0=S.ms;S=norm(o);S.ms=ms0;S.seg=Date.now();S.name=nm;S.best=b;save();renderGame();
 }
-function fresh(){return{v:2,name:'',best:null,qs:null,i:0,score:0,pontos:0,vidas:3,sel:null}}
+function fresh(){return{v:2,name:window.__nomeInfoKids||'',best:null,qs:null,i:0,score:0,pontos:0,vidas:3,sel:null}}
 const pts=e=>e===0?10:e===1?5:3;
 const erros=q=>q.x!==undefined?q.x:(q.r?1:0);
 function norm(o){if(o.pontos===undefined){o.pontos=o.score*10;if(o.best!==null)o.best=o.best*10}
@@ -241,6 +241,34 @@ function avisarInfoKidsConclusao(detalhes) {
     if (destino) destino.postMessage(payload, '*');
   } catch (e) {}
 }
+/* ===== Integração InfoKids: recebe o aluno logado no portal (só preenche o nome; o aluno confirma ou corrige) ===== */
+function avisarInfoKidsPronto() {
+  try {
+    const destino = window.parent !== window ? window.parent : window.opener;
+    if (destino) {
+      destino.postMessage({ tipo: "INFOKIDS_PRONTO", jogo: 'Ábaco' }, "*");
+    }
+  } catch (e) {
+    // Ignora silenciosamente se estiver rodando fora do portal
+  }
+}
+window.addEventListener("message", e => {
+  try {
+    const d = e.data;
+    if (!d || d.tipo !== "INFOKIDS_ALUNO_IDENTIFICADO") return;
+    // Só aceita de quem embutiu/abriu o jogo (o portal), nunca de outra janela
+    const doPai = window.parent !== window && e.source === window.parent;
+    const doOpener = !!window.opener && e.source === window.opener;
+    if (!doPai && !doOpener) return;
+    if (d.logado !== true || d.visitante === true || typeof d.nome !== "string") return;
+    const n = d.nome.replace(/[\u0000-\u001f\u007f]/g, " ").replace(/\s+/g, " ").trim().slice(0, 40);
+    if (!n) return;
+    window.__nomeInfoKids = n; if (!NOME_FIXO && !S.name) { S.name = n; save(); if (!S.qs) renderGame(); }
+  } catch (err) {
+    // Ignora mensagem inesperada
+  }
+});
+window.addEventListener("load", avisarInfoKidsPronto);
 function finish(){
   tick();if(!S.sid)S.sid=genSid();if(!S.fin)S.fin=Date.now();
   const entry={activity:rkAct(),sessionId:S.sid,studentName:S.name,outcome:'VICTORY',score:S.pontos,baseScore:S.pontos,bonusScore:0,accuracyPercent:Math.round(S.score/T()*100),elapsedSeconds:Math.round((S.ms||0)/1000),masteredCount:S.score,totalQuestions:T(),finishedAt:S.fin,integritySeal:''};
@@ -265,7 +293,7 @@ function restoreFile(file,done){
       if(!valid(o))throw 0;
       if(!SERIE){say('Abra a atividade pelo link com serie=3, 4 ou 5 para restaurar.');if(done)done();return}
       if(o.serie!==undefined&&o.serie!==SERIE){say('Este arquivo é do '+nvl(o.serie)+'. Abra o link com serie='+o.serie+' para restaurá-lo.');if(done)done();return}
-      NOME_FIXO=!!o.name;S=norm(o);S.seg=Date.now();REST_FIM=S.i>=T()&&S.vidas>0;if(REST_FIM){RK.ent=null;RK.st='';rkStatus();rkDraw()}else if(!/^ABA-[1-3]-[A-Z2-9]{6}$/.test(S.sid||''))S.sid=genSid();save();setPonto();renderGame();openTab($('t-jogar'));say('Progresso de '+S.name+' restaurado'+(S.salvoEm?' (arquivo salvo em '+fmtData(S.salvoEm)+')':'')+'!');
+      window.__infokidsConcluidoEnviado=false;NOME_FIXO=!!o.name;S=norm(o);S.seg=Date.now();REST_FIM=S.i>=T()&&S.vidas>0;if(REST_FIM){RK.ent=null;RK.st='';rkStatus();rkDraw()}else if(!/^ABA-[1-3]-[A-Z2-9]{6}$/.test(S.sid||''))S.sid=genSid();save();setPonto();renderGame();openTab($('t-jogar'));say('Progresso de '+S.name+' restaurado'+(S.salvoEm?' (arquivo salvo em '+fmtData(S.salvoEm)+')':'')+'!');
     }catch(e){say('Arquivo inválido. Escolha o arquivo _abaco.txt salvo pelo jogo.')}
     if(done)done();
   };
@@ -423,7 +451,7 @@ function newGame(){
   const kinds=shuffle(Object.entries(MIX[SERIE]).flatMap(([k,c])=>Array(c).fill(k)));
   const seen=new Set(),qs=[];
   kinds.forEach(k=>{let q,t=0;do{q=mkQuestion(k);t++}while(seen.has(q.k+q.t+q.n+q.p)&&t<30);seen.add(q.k+q.t+q.n+q.p);qs.push(q)});
-  FIM=null;delete S.salvoEm;S.sid=genSid();S.sent=false;delete S.fin;S.ms=0;S.seg=Date.now();FINAL=null;REST_FIM=false;rkFinalShow();S.serie=SERIE;S.qs=qs;S.i=0;S.score=0;S.pontos=0;S.vidas=3;S.sel=null;save();setPonto();renderGame();
+  window.__infokidsConcluidoEnviado=false;FIM=null;delete S.salvoEm;S.sid=genSid();S.sent=false;delete S.fin;S.ms=0;S.seg=Date.now();FINAL=null;REST_FIM=false;rkFinalShow();S.serie=SERIE;S.qs=qs;S.i=0;S.score=0;S.pontos=0;S.vidas=3;S.sel=null;save();setPonto();renderGame();
 }
 
 /* ---------- telas ---------- */
