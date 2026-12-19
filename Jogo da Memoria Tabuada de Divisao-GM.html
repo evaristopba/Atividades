@@ -1087,6 +1087,16 @@
         });
         window.addEventListener("load", avisarInfoKidsPronto);
 
+        /* Restaurar o progresso de um aluno = partida em andamento: libera o aviso de conclusão
+           (envolve a função existente; o código do jogo não é alterado) */
+        (function () {
+          var original = carregarStatus;
+          carregarStatus = function () {
+            window.__infokidsConcluidoEnviado = false;
+            return original.apply(this, arguments);
+          };
+        })();
+
         function abrirModalSalvar(origem = null) {
             modalOrigem = origem;
             if (inputNome) inputNome.value = nomeAluno || nomeInfoKids || '';

@@ -1163,6 +1163,16 @@
         });
         window.addEventListener("load", avisarInfoKidsPronto);
 
+        /* Restaurar o progresso de um aluno = partida em andamento: libera o aviso de conclusão, exceto se o progresso restaurado já estava concluído
+           (envolve a função existente; o código do jogo não é alterado) */
+        (function () {
+          var original = aplicarProgresso;
+          aplicarProgresso = function () {
+            window.__infokidsConcluidoEnviado = !!(arguments[0] && arguments[0].currentLevel === 5 && arguments[0].correctAttempts >= CHALLENGES_PER_LEVEL);
+            return original.apply(this, arguments);
+          };
+        })();
+
         function baixarArquivoProgresso(nomeAluno) {
             const codigo = gerarCodigoProgresso();
             const data = new Date();
