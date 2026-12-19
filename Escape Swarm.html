@@ -22,9 +22,33 @@
         #normal:hover { background-color: #2980b9; }
         #hard { background-color: #e74c3c; }
         #hard:hover { background-color: #c0392b; }
+        /* Identificação do aluno */
+        #name-modal { display: flex; position: fixed; top: 0; left: 0; width: 100%; height: 100%; background-color: rgba(0, 0, 0, 0.8); justify-content: center; align-items: center; z-index: 1100; }
+        #name-modal[hidden] { display: none; }
+        #name-content { background-color: #fff; padding: 24px; border-radius: 10px; width: min(92vw, 420px); text-align: center; }
+        #name-content h2 { margin-top: 0; color: #2c3e50; }
+        #name-content label { display: block; margin-bottom: 8px; }
+        #student-name { width: 100%; box-sizing: border-box; padding: 12px; font-size: 1.1em; border: 2px solid #3498db; border-radius: 8px; text-align: center; }
+        #student-name:focus-visible { outline: 3px solid #f1c40f; outline-offset: 2px; }
+        #name-error { color: #c0392b; min-height: 1.4em; margin: 8px 0 0; font-size: 0.95em; }
+        #name-ok { margin-top: 8px; background-color: #3498db; }
+        #name-ok:hover { background-color: #2980b9; }
+        #student-label { margin-top: 8px; font-size: 1.1em; font-weight: bold; color: #2c3e50; }
+        .actions { display: flex; gap: 10px; flex-wrap: wrap; justify-content: center; }
+        #switch-student { margin-top: 10px; padding: 10px 20px; font-size: 1em; cursor: pointer; background-color: #7f8c8d; color: white; border: none; border-radius: 5px; }
+        #switch-student:hover { background-color: #636e72; }
     </style>
 </head>
 <body>
+    <div id="name-modal" role="dialog" aria-modal="true" aria-labelledby="name-title">
+        <div id="name-content">
+            <h2 id="name-title">👤 Identificação do aluno</h2>
+            <label for="student-name">Digite o seu nome para começar:</label>
+            <input type="text" id="student-name" placeholder="Digite seu nome" maxlength="40" autocomplete="name">
+            <p id="name-error" role="alert"></p>
+            <button id="name-ok" class="difficulty-button" type="button">Continuar</button>
+        </div>
+    </div>
     <div id="modal">
         <div id="modal-content">
             <h2>Escape Swarm</h2>
@@ -46,8 +70,12 @@
         </div>
     </div>
     <canvas id="gameCanvas" width="600" height="600"></canvas>
+    <div id="student-label"></div>
     <div id="info">Nível: 1 | Tempo Restante: 30s | Vida: 100 | Movimentos: 0 | Pontuação: 0 | Power-up: Nenhum</div>
-    <button id="restart">Reiniciar Jogo</button>
+    <div class="actions">
+        <button id="restart">Reiniciar Jogo</button>
+        <button id="switch-student" type="button">👤 Trocar aluno</button>
+    </div>
     <script>
         const canvas = document.getElementById('gameCanvas');
         const ctx = canvas.getContext('2d');
@@ -57,6 +85,15 @@
         const easyButton = document.getElementById('easy');
         const normalButton = document.getElementById('normal');
         const hardButton = document.getElementById('hard');
+
+        // Identificação do aluno (modal próprio)
+        const nameModal = document.getElementById('name-modal');
+        const nameInput = document.getElementById('student-name');
+        const nameError = document.getElementById('name-error');
+        const nameOk = document.getElementById('name-ok');
+        const studentLabel = document.getElementById('student-label');
+        const switchButton = document.getElementById('switch-student');
+        let studentName = '';
 
         const GRID_SIZE = 30;
         const CELL_SIZE = canvas.width / GRID_SIZE;
@@ -191,6 +228,7 @@
                 ctx.fillStyle = 'rgba(0, 0, 0, 0.7)'; ctx.fillRect(0, 0, canvas.width, canvas.height);
                 ctx.fillStyle = '#fff'; ctx.font = '30px Arial'; ctx.textAlign = 'center';
                 ctx.fillText(`Game Over! Nível: ${level} | Pontuação: ${Math.floor(score)}`, canvas.width / 2, canvas.height / 2);
+                if (studentName) { ctx.font = '22px Arial'; ctx.fillText(`Aluno: ${studentName}`, canvas.width / 2, canvas.height / 2 + 40); }
             }
             const powerUpStatus = player.speed > 1 ? 'Velocidade' : player.shield > 0 ? 'Escudo' : 'Nenhum';
             info.textContent = `Nível: ${level} | Tempo Restante: ${LEVEL_TIME - Math.floor(levelTime)}s | Vida: ${player.health} | Movimentos: ${Math.floor(moves)} | Pontuação: ${Math.floor(score)} | Power-up: ${powerUpStatus} | Dificuldade: ${difficulty.charAt(0).toUpperCase() + difficulty.slice(1)}`;
@@ -225,6 +263,7 @@
 
             if (levelTime >= LEVEL_TIME) {
                 level++; score += difficultySettings[difficulty].scorePerLevel; levelTime = 0;
+                if (level >= NIVEL_META_INFOKIDS) avisarInfoKidsConclusao({ jogo: INFOKIDS_JOGO, nivel: level, pontos: Math.floor(score) });
                 player.health = Math.min(100, player.health + difficultySettings[difficulty].healthPerLevel);
                 initializeEnemies(); initializeMap();
             }
@@ -272,7 +311,7 @@
             difficulty = selectedDifficulty;
             modal.style.display = 'none';
             player = { x: 1, y: 1, health: 100, speed: 1, shield: 0 };
-            level = 1; levelTime = 0; score = 0; moves = 0; time = 0;
+            level = 1; levelTime = 0; score = 0; moves = 0; time = 0; window.__infokidsConcluidoEnviado = false;
             gameOver = false;
             lastEnemyMove = 0; lastTrapSpawn = 0; lastPowerUpSpawn = 0;
             
@@ -301,6 +340,77 @@
             modal.style.display = 'flex';
         });
 
+        /* ===== Integração InfoKids: recebe o aluno logado no portal (só preenche o nome; o aluno confirma ou corrige) ===== */
+        const INFOKIDS_JOGO = 'Escape Swarm';
+        let nomeInfoKids = "";
+        const NIVEL_META_INFOKIDS = 10; // nível que conta como atividade concluída (a meta declarada no jogo)
+        function avisarInfoKidsConclusao(detalhes) {
+          try {
+            if (window.__infokidsConcluidoEnviado) return;
+            window.__infokidsConcluidoEnviado = true;
+            var payload = Object.assign({ tipo: 'INFOKIDS_ATIVIDADE_CONCLUIDA', concluido: true }, detalhes || {});
+            var destino = window.parent !== window ? window.parent : window.opener;
+            if (destino) destino.postMessage(payload, '*');
+          } catch (e) {}
+        }
+        function avisarInfoKidsPronto() {
+          try {
+            const destino = window.parent !== window ? window.parent : window.opener;
+            if (destino) {
+              destino.postMessage({ tipo: "INFOKIDS_PRONTO", jogo: INFOKIDS_JOGO }, "*");
+            }
+          } catch (e) {
+            // Ignora silenciosamente se estiver rodando fora do portal
+          }
+        }
+        window.addEventListener("message", e => {
+          try {
+            const d = e.data;
+            if (!d || d.tipo !== "INFOKIDS_ALUNO_IDENTIFICADO") return;
+            // Só aceita de quem embutiu/abriu o jogo (o portal), nunca de outra janela
+            const doPai = window.parent !== window && e.source === window.parent;
+            const doOpener = !!window.opener && e.source === window.opener;
+            if (!doPai && !doOpener) return;
+            if (d.logado !== true || d.visitante === true || typeof d.nome !== "string") return;
+            const n = d.nome.replace(/[\u0000-\u001f\u007f]/g, " ").replace(/\s+/g, " ").trim().slice(0, 40);
+            if (!n) return;
+            nomeInfoKids = n;
+            if (nameInput && !nameInput.value.trim()) nameInput.value = n;
+          } catch (err) {
+            // Ignora mensagem inesperada
+          }
+        });
+        window.addEventListener("load", avisarInfoKidsPronto);
+
+        function openNameModal() {
+            // Para o jogo antes: o teclado do jogo bloqueia espaço e setas, o que impediria digitar o nome.
+            stopGame();
+            modal.style.display = 'flex';
+            modal.inert = true;
+            nameInput.value = studentName || nomeInfoKids || '';
+            nameError.textContent = '';
+            nameModal.hidden = false;
+            setTimeout(() => { nameInput.focus(); nameInput.select(); }, 50);
+        }
+
+        function confirmName() {
+            const name = nameInput.value.replace(/[\u0000-\u001f\u007f]/g, '').replace(/\s+/g, ' ').trim();
+            if (!name) {
+                nameError.textContent = 'Digite o seu nome para continuar.';
+                nameInput.focus();
+                return;
+            }
+            studentName = name;
+            studentLabel.textContent = '👤 Aluno: ' + studentName;
+            nameModal.hidden = true;
+            modal.inert = false;
+            easyButton.focus();
+        }
+
+        nameOk.addEventListener('click', confirmName);
+        nameInput.addEventListener('keydown', (e) => { if (e.key === 'Enter') { e.preventDefault(); confirmName(); } });
+        switchButton.addEventListener('click', openNameModal);
+
         function gameLoop(currentTime) {
             if (gameOver) return; // Para o loop se o jogo acabou
             const deltaTime = currentTime - lastTime;
@@ -309,6 +419,8 @@
             draw();
             requestAnimationFrame(gameLoop);
         }
+
+        openNameModal(); // o aluno se identifica antes de escolher a dificuldade
     </script>
 </body>
 </html>

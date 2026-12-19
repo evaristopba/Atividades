@@ -895,6 +895,7 @@
                             if (currentTabuada >= maxTabuada) {
                                 setTimeout(() => {
                                     audioFx.playVictory();
+                                    avisarInfoKidsConclusao({ jogo: INFOKIDS_JOGO, pontos: score });
                                     mostrarGameOver();
                                 }, 400);
                             } else {
@@ -979,6 +980,7 @@
         }
 
         function iniciarNovoJogo() {
+            window.__infokidsConcluidoEnviado = false;
             currentTabuada = 1;
             paresEncontrados = 0;
             score = 0;
@@ -1015,6 +1017,7 @@
         }
 
         function reiniciarTodoJogo() {
+            window.__infokidsConcluidoEnviado = false;
             currentTabuada = 1;
             paresEncontrados = 0;
             score = 0;
@@ -1026,9 +1029,50 @@
             fecharTodosModais();
         }
 
+        /* ===== Integração InfoKids: recebe o aluno logado no portal (só preenche o nome; o aluno confirma ou corrige) ===== */
+        const INFOKIDS_JOGO = 'Jogo da Memoria Tabuada de Multiplicacao-GM';
+        let nomeInfoKids = "";
+        function avisarInfoKidsConclusao(detalhes) {
+          try {
+            if (window.__infokidsConcluidoEnviado) return;
+            window.__infokidsConcluidoEnviado = true;
+            var payload = Object.assign({ tipo: 'INFOKIDS_ATIVIDADE_CONCLUIDA', concluido: true }, detalhes || {});
+            var destino = window.parent !== window ? window.parent : window.opener;
+            if (destino) destino.postMessage(payload, '*');
+          } catch (e) {}
+        }
+        function avisarInfoKidsPronto() {
+          try {
+            const destino = window.parent !== window ? window.parent : window.opener;
+            if (destino) {
+              destino.postMessage({ tipo: "INFOKIDS_PRONTO", jogo: INFOKIDS_JOGO }, "*");
+            }
+          } catch (e) {
+            // Ignora silenciosamente se estiver rodando fora do portal
+          }
+        }
+        window.addEventListener("message", e => {
+          try {
+            const d = e.data;
+            if (!d || d.tipo !== "INFOKIDS_ALUNO_IDENTIFICADO") return;
+            // Só aceita de quem embutiu/abriu o jogo (o portal), nunca de outra janela
+            const doPai = window.parent !== window && e.source === window.parent;
+            const doOpener = !!window.opener && e.source === window.opener;
+            if (!doPai && !doOpener) return;
+            if (d.logado !== true || d.visitante === true || typeof d.nome !== "string") return;
+            const n = d.nome.replace(/[\u0000-\u001f\u007f]/g, " ").replace(/\s+/g, " ").trim().slice(0, 40);
+            if (!n) return;
+            nomeInfoKids = n;
+            if (inputNome && !inputNome.value.trim()) inputNome.value = n;
+          } catch (err) {
+            // Ignora mensagem inesperada
+          }
+        });
+        window.addEventListener("load", avisarInfoKidsPronto);
+
         function abrirModalSalvar(origem = null) {
             modalOrigem = origem;
-            if (inputNome) inputNome.value = nomeAluno || '';
+            if (inputNome) inputNome.value = nomeAluno || nomeInfoKids || '';
             abrirModal(nomeModal);
             setTimeout(() => inputNome && inputNome.focus(), 100);
         }
