@@ -169,7 +169,7 @@
         <main class="w-full max-w-3xl bg-gray-800/50 backdrop-blur-sm p-4 sm:p-6 md:p-8 rounded-2xl shadow-2xl gradient-border">
             
             <div id="introScreen" class="intro-screen flex flex-col items-center text-center">
-                <h2 class="text-2xl sm:text-3xl font-bold text-white mb-4">Bem-vindo, Aluno! O dia do folclore é comemorado em 22 de agosto</h2>
+                <h2 class="text-2xl sm:text-3xl font-bold text-white mb-4">Bem-vindo, <span id="nomeAlunoBoasVindas">Aluno</span>! O dia do folclore é comemorado em 22 de agosto</h2>
                 <p class="text-base sm:text-lg text-gray-300 mb-6">Leia o texto abaixo e responda às perguntas na sequência. Está pronto?</p>
                 
                 <div id="legendTextBox">
@@ -304,6 +304,39 @@
         const confirmClearButton = document.getElementById('confirmClearButton');
         const clearFeedback = document.getElementById('clearFeedback');
         function normalizeText(text) { return text.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase(); }
+        /* ===== Integração InfoKids: mostra o nome do aluno logado na tela de boas-vindas ===== */
+        function avisarInfoKidsPronto() {
+          try {
+            const destino = window.parent !== window ? window.parent : window.opener;
+            if (destino) {
+              destino.postMessage({ tipo: 'INFOKIDS_PRONTO', jogo: 'A Lenda de Iara' }, '*');
+            }
+          } catch (e) {
+            // Ignora silenciosamente se estiver rodando fora do portal
+          }
+        }
+        window.addEventListener('message', function (e) {
+          try {
+            const d = e.data;
+            if (!d || d.tipo !== 'INFOKIDS_ALUNO_IDENTIFICADO') return;
+            // Só aceita de quem embutiu/abriu o jogo (o portal), nunca de outra janela
+            const doPai = window.parent !== window && e.source === window.parent;
+            const doOpener = !!window.opener && e.source === window.opener;
+            if (!doPai && !doOpener) return;
+            // Visitante ou sem nome: a tela continua exatamente como sempre foi
+            if (d.logado !== true || d.visitante === true || typeof d.nome !== 'string') return;
+            const nome = d.nome.replace(/[\u0000-\u001f\u007f]/g, ' ').replace(/\s+/g, ' ').trim().slice(0, 40);
+            if (!nome) return;
+            const alvo = document.getElementById('nomeAlunoBoasVindas');
+            if (alvo) alvo.textContent = nome;                 // textContent: nunca interpreta HTML
+            const faixa = document.getElementById('boasVindasAluno');
+            if (faixa) faixa.style.display = '';
+          } catch (err) {
+            // Ignora mensagem inesperada
+          }
+        });
+        window.addEventListener('load', avisarInfoKidsPronto);
+
         function resetGameState() { currentActivityIndex = 0; score = 0; correctAnswers = 0; startTime = null; window.__infokidsConcluidoEnviado = false; activities.sort(() => Math.random() - 0.5); }
         function startGame() {
             resetGameState();
