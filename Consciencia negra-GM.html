@@ -604,6 +604,36 @@
         const ACTIVITY_ID = 'CN-GM';
         const B62 = '0123456789ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz';
         const nameInput = document.getElementById('student-name');
+        /* ===== Integração InfoKids: recebe o aluno logado no portal (só preenche o nome; o aluno confirma ou corrige) ===== */
+        let nomeInfoKids = "";
+        function avisarInfoKidsPronto() {
+          try {
+            const destino = window.parent !== window ? window.parent : window.opener;
+            if (destino) {
+              destino.postMessage({ tipo: "INFOKIDS_PRONTO", jogo: 'Consciencia negra-GM' }, "*");
+            }
+          } catch (e) {
+            // Ignora silenciosamente se estiver rodando fora do portal
+          }
+        }
+        window.addEventListener("message", e => {
+          try {
+            const d = e.data;
+            if (!d || d.tipo !== "INFOKIDS_ALUNO_IDENTIFICADO") return;
+            // Só aceita de quem embutiu/abriu o jogo (o portal), nunca de outra janela
+            const doPai = window.parent !== window && e.source === window.parent;
+            const doOpener = !!window.opener && e.source === window.opener;
+            if (!doPai && !doOpener) return;
+            if (d.logado !== true || d.visitante === true || typeof d.nome !== "string") return;
+            const n = d.nome.replace(/[\u0000-\u001f\u007f]/g, " ").replace(/\s+/g, " ").trim().slice(0, 40);
+            if (!n) return;
+            nomeInfoKids = n;
+            if (!nameInput.readOnly && !nameInput.value.trim()) nameInput.value = n;
+          } catch (err) {
+            // Ignora mensagem inesperada
+          }
+        });
+        window.addEventListener("load", avisarInfoKidsPronto);
         const playerName = document.getElementById('player-name');
         const livesEl = document.getElementById('lives');
         const saveBtn = document.getElementById('save-btn');
@@ -801,6 +831,7 @@
             livesEl.textContent = '❤️'.repeat(lives) + '🖤'.repeat(MAX_LIVES - lives);
         }
         function newRound() {
+            window.__infokidsConcluidoEnviado = false;   // nova partida
             order = shuffle(questions.map((_, i) => i));
             currentQuestionIndex = 0;
             score = 0;
@@ -827,7 +858,7 @@
         }
         function resetForNextStudent() {
             studentName = '';
-            nameInput.value = '';
+            nameInput.value = nomeInfoKids;   // próximo aluno: vem com o aluno do portal (editável), se houver
             unlockName();
             order = [];
             currentQuestionIndex = 0;
@@ -1114,6 +1145,7 @@
                     return;
                 }
                 const startRestored = () => {
+                    window.__infokidsConcluidoEnviado = false;   // progresso restaurado = partida em andamento
                     studentName = data.name;
                     nameInput.value = data.name;
                     lockName();

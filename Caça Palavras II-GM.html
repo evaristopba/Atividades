@@ -393,6 +393,36 @@
         let totalScore = 0, originalLevelScore = 0, originalTimeBonus = 0;
         let levelSnapshotTaken = false;
         let studentName = "";
+        /* ===== Integração InfoKids: recebe o aluno logado no portal (só preenche o nome; o aluno confirma ou corrige) ===== */
+        let nomeInfoKids = "";
+        function avisarInfoKidsPronto() {
+          try {
+            const destino = window.parent !== window ? window.parent : window.opener;
+            if (destino) {
+              destino.postMessage({ tipo: "INFOKIDS_PRONTO", jogo: 'Caça Palavras II-GM' }, "*");
+            }
+          } catch (e) {
+            // Ignora silenciosamente se estiver rodando fora do portal
+          }
+        }
+        window.addEventListener("message", e => {
+          try {
+            const d = e.data;
+            if (!d || d.tipo !== "INFOKIDS_ALUNO_IDENTIFICADO") return;
+            // Só aceita de quem embutiu/abriu o jogo (o portal), nunca de outra janela
+            const doPai = window.parent !== window && e.source === window.parent;
+            const doOpener = !!window.opener && e.source === window.opener;
+            if (!doPai && !doOpener) return;
+            if (d.logado !== true || d.visitante === true || typeof d.nome !== "string") return;
+            const n = d.nome.replace(/[\u0000-\u001f\u007f]/g, " ").replace(/\s+/g, " ").trim().slice(0, 40);
+            if (!n) return;
+            nomeInfoKids = n;
+            if (!studentName) { studentName = n; studentLabel.textContent = n; }
+          } catch (err) {
+            // Ignora mensagem inesperada
+          }
+        });
+        window.addEventListener("load", avisarInfoKidsPronto);
         let isPaused = false;
 
         let diagData = {};
@@ -546,6 +576,7 @@
                     score                 = data.s;
                     timeBonusForNextLevel = data.b;
                     diagData              = data.diag || {};
+                    window.__infokidsConcluidoEnviado = false;   // progresso restaurado = partida em andamento
                     studentLabel.textContent = studentName;
                     updateStartButtons(currentDifficulty);
                     startScreen.classList.add('hidden');
@@ -577,6 +608,7 @@
             startScreen.classList.add('hidden');
             gameArea.classList.remove('hidden');
             showGameButtons();
+            window.__infokidsConcluidoEnviado = false;   // nova partida
             totalScore = 0; timeBonusForNextLevel = 0;
             originalLevelScore = 0; originalTimeBonus = 0;
             levelSnapshotTaken = false;
@@ -864,10 +896,6 @@
             rm.dataset.dlScore = scoreVal;
             rm.dataset.dlDiag  = JSON.stringify(diag);
             rm.classList.remove('hidden');
-
-            if (extName === undefined && allDone) {
-                avisarInfoKidsConclusao({ jogo: 'Caça Palavras II-GM', pontos: scoreVal });
-            }
 
             if (extName === undefined) executeReportDownload(name, scoreVal, diag);
         }

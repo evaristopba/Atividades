@@ -476,6 +476,37 @@
     document.querySelectorAll(".painel").forEach(p => p.hidden = p.id !== alvo);
   }
 
+  /* ===== Integração InfoKids: recebe o aluno logado no portal (só preenche o nome; o aluno confirma ou corrige) ===== */
+  let nomeInfoKids = "";
+  function avisarInfoKidsPronto() {
+    try {
+      const destino = window.parent !== window ? window.parent : window.opener;
+      if (destino) {
+        destino.postMessage({ tipo: "INFOKIDS_PRONTO", jogo: 'Atividade Animais' }, "*");
+      }
+    } catch (e) {
+      // Ignora silenciosamente se estiver rodando fora do portal
+    }
+  }
+  window.addEventListener("message", e => {
+    try {
+      const d = e.data;
+      if (!d || d.tipo !== "INFOKIDS_ALUNO_IDENTIFICADO") return;
+      // Só aceita de quem embutiu/abriu o jogo (o portal), nunca de outra janela
+      const doPai = window.parent !== window && e.source === window.parent;
+      const doOpener = !!window.opener && e.source === window.opener;
+      if (!doPai && !doOpener) return;
+      if (d.logado !== true || d.visitante === true || typeof d.nome !== "string") return;
+      const n = d.nome.replace(/[\u0000-\u001f\u007f]/g, " ").replace(/\s+/g, " ").trim().slice(0, 40);
+      if (!n) return;
+      nomeInfoKids = n;
+      const campo = el("nome-aluno"); if (!campo.disabled && !campo.value.trim()) campo.value = n;
+    } catch (err) {
+      // Ignora mensagem inesperada
+    }
+  });
+  window.addEventListener("load", avisarInfoKidsPronto);
+
   /* ---------- nome do aluno (trava depois de confirmado) ---------- */
   function nomeLimpo() {
     return el("nome-aluno").value.replace(/[\u0000-\u001f]/g, "").trim().slice(0, NOME_MAX);
@@ -495,7 +526,7 @@
   function destravarNome() {
     const campo = el("nome-aluno");
     campo.disabled = false;
-    campo.value = "";
+    campo.value = nomeInfoKids;   // próximo aluno: vem com o aluno do portal (editável), se houver
     const aviso = el("aviso-nome");
     aviso.hidden = false;
     aviso.className = "aviso-nome";
@@ -596,6 +627,7 @@
 
   // Apaga o nome e recomeça tudo, pronto para outro aluno
   function reiniciarTudo() {
+    window.__infokidsConcluidoEnviado = false;   // nova partida
     progresso.nome = "";
     progresso.feitas = Array(N_ATIV).fill(false);
     progresso.pontos = zeros();
@@ -798,6 +830,7 @@
 
   // devolve true (retomou a lista), false (não deu para retomar) ou null (não havia atividade em andamento)
   function aplicarProgresso(est) {
+    window.__infokidsConcluidoEnviado = false;   // progresso restaurado = partida em andamento
     progresso.nome = est.nome;
     progresso.feitas = est.feitas.slice();
     el("nome-aluno").value = est.nome;

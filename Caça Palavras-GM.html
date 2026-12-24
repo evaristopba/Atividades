@@ -415,6 +415,36 @@
         let originalLevelScore = 0, originalTimeBonus = 0;
         let levelSnapshotTaken = false;
         let studentName = "";
+        /* ===== Integração InfoKids: recebe o aluno logado no portal (só preenche o nome; o aluno confirma ou corrige) ===== */
+        let nomeInfoKids = "";
+        function avisarInfoKidsPronto() {
+          try {
+            const destino = window.parent !== window ? window.parent : window.opener;
+            if (destino) {
+              destino.postMessage({ tipo: "INFOKIDS_PRONTO", jogo: 'Caça Palavras' }, "*");
+            }
+          } catch (e) {
+            // Ignora silenciosamente se estiver rodando fora do portal
+          }
+        }
+        window.addEventListener("message", e => {
+          try {
+            const d = e.data;
+            if (!d || d.tipo !== "INFOKIDS_ALUNO_IDENTIFICADO") return;
+            // Só aceita de quem embutiu/abriu o jogo (o portal), nunca de outra janela
+            const doPai = window.parent !== window && e.source === window.parent;
+            const doOpener = !!window.opener && e.source === window.opener;
+            if (!doPai && !doOpener) return;
+            if (d.logado !== true || d.visitante === true || typeof d.nome !== "string") return;
+            const n = d.nome.replace(/[\u0000-\u001f\u007f]/g, " ").replace(/\s+/g, " ").trim().slice(0, 40);
+            if (!n) return;
+            nomeInfoKids = n;
+            if (!studentName) { studentName = n; studentLabel.textContent = n; }
+          } catch (err) {
+            // Ignora mensagem inesperada
+          }
+        });
+        window.addEventListener("load", avisarInfoKidsPronto);
 
         // Diagnóstico
         let diagData = {};
@@ -480,6 +510,7 @@
         });
 
         function startGame(difficulty) {
+            window.__infokidsConcluidoEnviado = false;   // nova partida
             updateStartButtons(difficulty);
             document.getElementById('game-container').classList.remove('hidden');
             document.getElementById('status-info').style.visibility = 'visible';
@@ -834,7 +865,8 @@
             
             score = 0;
             timeLeft = 0;
-            studentName = "";
+            studentName = nomeInfoKids;   // próximo aluno: vem com o aluno do portal (editável), se houver
+            window.__infokidsConcluidoEnviado = false;
             timeBonusForNextLevel = 0;
             originalLevelScore = 0;
             originalTimeBonus = 0;
@@ -849,7 +881,7 @@
             
             updateScoreDisplay();
             timerDisplay.textContent = '05:00';
-            studentLabel.textContent = '---';
+            studentLabel.textContent = nomeInfoKids || '---';
             document.getElementById('status-info').style.visibility = 'hidden';
             
             ['btn-save-prog','btn-pause','restart-btn'].forEach(id => document.getElementById(id).classList.add('hidden'));
@@ -982,6 +1014,7 @@
                     originalTimeBonus = data.b;
                     originalLevelScore = data.s;
                     levelSnapshotTaken = true;
+                    window.__infokidsConcluidoEnviado = false;   // progresso restaurado = partida em andamento
                     studentLabel.textContent = studentName;
                     
                     // Verifica se o jogo já foi finalizado
@@ -1019,7 +1052,8 @@
             
             score = 0;
             timeLeft = 0;
-            studentName = "";
+            studentName = nomeInfoKids;   // próximo aluno: vem com o aluno do portal (editável), se houver
+            window.__infokidsConcluidoEnviado = false;
             timeBonusForNextLevel = 0;
             originalLevelScore = 0;
             originalTimeBonus = 0;
@@ -1034,7 +1068,7 @@
             
             updateScoreDisplay();
             timerDisplay.textContent = '05:00';
-            studentLabel.textContent = '---';
+            studentLabel.textContent = nomeInfoKids || '---';
             document.getElementById('status-info').style.visibility = 'hidden';
             
             ['btn-save-prog','btn-pause','restart-btn'].forEach(id => document.getElementById(id).classList.add('hidden'));
