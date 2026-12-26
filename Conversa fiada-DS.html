@@ -709,5 +709,49 @@
 
     iniciarNovaPartida();
 </script>
+<script>
+/* ===== Integração InfoKids: acréscimo ao jogo (o código original do jogo não é alterado) ===== */
+function avisarInfoKidsConclusao(detalhes = {}) {
+  try {
+    const payload = {
+      tipo: 'INFOKIDS_ATIVIDADE_CONCLUIDA',
+      concluido: true,
+      ...detalhes,
+    };
+    const destino = window.parent !== window ? window.parent : window.opener;
+    if (destino) {
+      destino.postMessage(payload, '*');
+    }
+  } catch (e) {
+    // Ignora silenciosamente se estiver rodando fora do portal
+  }
+}
+function avisarInfoKidsPronto() {
+  try {
+    const destino = window.parent !== window ? window.parent : window.opener;
+    if (destino) {
+      destino.postMessage({ tipo: 'INFOKIDS_PRONTO', jogo: 'Conversa fiada-DS' }, '*');
+    }
+  } catch (e) {
+    // Ignora silenciosamente se estiver rodando fora do portal
+  }
+}
+window.addEventListener('load', avisarInfoKidsPronto);
+
+/* Gancho: envolve uma função existente do jogo (sem editar o código dele) */
+(function () {
+  var carregarOriginal = carregarPergunta;
+  carregarPergunta = function () {
+    var jaFinalizado = gameFinalizado;
+    var r = carregarOriginal.apply(this, arguments);
+    // fim feliz: terminou as perguntas sem nenhum erro (terminar com erro é o bloqueio "não consegue vencer": não avisa)
+    if (!jaFinalizado && gameFinalizado && !jaErrouAlguma && perguntasEmOrdem.length > 0 &&
+        acertosFeitos.filter(function (v) { return v === true; }).length === perguntasEmOrdem.length) {
+      avisarInfoKidsConclusao({ jogo: 'Conversa fiada-DS', pontos: pontos });
+    }
+    return r;
+  };
+})();
+</script>
 </body>
 </html>
