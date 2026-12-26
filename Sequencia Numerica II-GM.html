@@ -2561,5 +2561,48 @@
         };
 
     </script>
+<script>
+/* ===== Integração InfoKids: acréscimo ao jogo (o código original do jogo não é alterado) ===== */
+function avisarInfoKidsConclusao(detalhes = {}) {
+  try {
+    const payload = {
+      tipo: 'INFOKIDS_ATIVIDADE_CONCLUIDA',
+      concluido: true,
+      ...detalhes,
+    };
+    const destino = window.parent !== window ? window.parent : window.opener;
+    if (destino) {
+      destino.postMessage(payload, '*');
+    }
+  } catch (e) {
+    // Ignora silenciosamente se estiver rodando fora do portal
+  }
+}
+function avisarInfoKidsPronto() {
+  try {
+    const destino = window.parent !== window ? window.parent : window.opener;
+    if (destino) {
+      destino.postMessage({ tipo: 'INFOKIDS_PRONTO', jogo: 'Sequencia Numerica II-GM' }, '*');
+    }
+  } catch (e) {
+    // Ignora silenciosamente se estiver rodando fora do portal
+  }
+}
+window.addEventListener('load', avisarInfoKidsPronto);
+
+/* Ganchos: envolvem funções existentes do jogo (sem editar o código dele) */
+(function () {
+  var completarOriginal = completeLevel;
+  completeLevel = function (level) {
+    var jaConcluido = GameState.completedLevels.has(level);
+    var r = completarOriginal.apply(this, arguments);
+    // só avisa quando o último nível (4) acaba de ser concluído ao vivo; restaurar código ou pular nível não chega aqui
+    if (level === 4 && !jaConcluido && GameState.completedLevels.has(4)) {
+      avisarInfoKidsConclusao({ jogo: 'Sequencia Numerica II-GM', pontos: GameState.totalScore, acertos: GameState.totalCorrect });
+    }
+    return r;
+  };
+})();
+</script>
 </body>
 </html>

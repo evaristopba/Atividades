@@ -1323,5 +1323,57 @@ Para recuperar seu progresso, clique em "ABRIR ARQUIVO" e selecione este arquivo
     
     init();
 </script>
+<script>
+/* ===== Integração InfoKids: acréscimo ao jogo (o código original do jogo não é alterado) ===== */
+function avisarInfoKidsConclusao(detalhes = {}) {
+  try {
+    const payload = {
+      tipo: 'INFOKIDS_ATIVIDADE_CONCLUIDA',
+      concluido: true,
+      ...detalhes,
+    };
+    const destino = window.parent !== window ? window.parent : window.opener;
+    if (destino) {
+      destino.postMessage(payload, '*');
+    }
+  } catch (e) {
+    // Ignora silenciosamente se estiver rodando fora do portal
+  }
+}
+function avisarInfoKidsPronto() {
+  try {
+    const destino = window.parent !== window ? window.parent : window.opener;
+    if (destino) {
+      destino.postMessage({ tipo: 'INFOKIDS_PRONTO', jogo: 'Resolução de problemas II-DS' }, '*');
+    }
+  } catch (e) {
+    // Ignora silenciosamente se estiver rodando fora do portal
+  }
+}
+window.addEventListener('load', avisarInfoKidsPronto);
+
+/* Ganchos: envolvem funções existentes do jogo (sem editar o código dele) */
+(function () {
+  var respostaOriginal = setAnswer, resetOriginal = resetRespostas, recuperarOriginal = recuperarDoCodigo;
+  // a atividade termina quando TODAS as perguntas do banco foram respondidas (20, ou o total que houver);
+  // não depende de clicar em "Verificar"
+  setAnswer = function () {
+    var r = respostaOriginal.apply(this, arguments);
+    if (Object.keys(respostasAluno).length >= perguntas.length && !window.__infokidsConcluidoEnviado) {
+      window.__infokidsConcluidoEnviado = true;
+      avisarInfoKidsConclusao({ jogo: 'Resolução de problemas II-DS', acertos: acertos, erros: erros, total: perguntas.length });
+    }
+    return r;
+  };
+  // novo aluno / embaralhar = nova partida
+  resetRespostas = function () { window.__infokidsConcluidoEnviado = false; return resetOriginal.apply(this, arguments); };
+  // código ou arquivo restaurado: libera o aviso, exceto se o progresso restaurado já tinha todas as respostas
+  recuperarDoCodigo = function () {
+    var dados = recuperarOriginal.apply(this, arguments);
+    if (dados) { window.__infokidsConcluidoEnviado = Object.keys(dados.respostas || {}).length >= perguntas.length; }
+    return dados;
+  };
+})();
+</script>
 </body>
 </html>

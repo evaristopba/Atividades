@@ -594,5 +594,48 @@
         // ==================== INICIAR ====================
         initGame();
     </script>
+<script>
+/* ===== Integração InfoKids: acréscimo ao jogo (o código original do jogo não é alterado) ===== */
+function avisarInfoKidsConclusao(detalhes = {}) {
+  try {
+    const payload = {
+      tipo: 'INFOKIDS_ATIVIDADE_CONCLUIDA',
+      concluido: true,
+      ...detalhes,
+    };
+    const destino = window.parent !== window ? window.parent : window.opener;
+    if (destino) {
+      destino.postMessage(payload, '*');
+    }
+  } catch (e) {
+    // Ignora silenciosamente se estiver rodando fora do portal
+  }
+}
+function avisarInfoKidsPronto() {
+  try {
+    const destino = window.parent !== window ? window.parent : window.opener;
+    if (destino) {
+      destino.postMessage({ tipo: 'INFOKIDS_PRONTO', jogo: 'Jogo da memoria 01 a 30-DS' }, '*');
+    }
+  } catch (e) {
+    // Ignora silenciosamente se estiver rodando fora do portal
+  }
+}
+window.addEventListener('load', avisarInfoKidsPronto);
+
+/* Ganchos: envolvem funções existentes do jogo (sem editar o código dele) */
+(function () {
+  var fimOriginal = endGame, iniOriginal = initGame;
+  endGame = function () {
+    var r = fimOriginal.apply(this, arguments);
+    if (!window.__infokidsConcluidoEnviado) {
+      window.__infokidsConcluidoEnviado = true;
+      avisarInfoKidsConclusao({ jogo: 'Jogo da memoria 01 a 30-DS', jogadas: moves, tempo: seconds });
+    }
+    return r;
+  };
+  initGame = function () { window.__infokidsConcluidoEnviado = false; return iniOriginal.apply(this, arguments); };
+})();
+</script>
 </body>
 </html>
