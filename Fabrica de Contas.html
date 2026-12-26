@@ -190,6 +190,7 @@
         };
 
         const startGame = (level) => {
+            window.__infokidsConcluidoEnviado = false;
             currentLevel = level;
             correctAnswers = 0;
             incorrectAnswers = 0;
@@ -273,6 +274,8 @@
             endPercentage.className = hasPassed ? 'success-message' : 'failure-message';
             endMessage.textContent = hasPassed ? 'Você atingiu a meta! Ótimo trabalho!' : 'Você precisa de 80% para passar. Vamos tentar de novo?';
             playAgainBtn.textContent = hasPassed ? 'Jogar Outra Vez' : 'Tentar Novamente';
+            // InfoKids: só conta ao passar no ÚLTIMO nível (5º Ano)
+            if (hasPassed && Number(currentLevel) === Math.max(...Object.keys(levels).map(Number))) avisarInfoKidsConclusao({ jogo: INFOKIDS_JOGO, nivel: currentLevel, acertos: correctAnswers, total: totalAnswered });
             showScreen('end');
         };
 
@@ -314,5 +317,90 @@
         }
     });
     </script>
+<!-- ===== Integração InfoKids: identificação do aluno (modal próprio) + protocolo do portal ===== -->
+<style>
+#ik-nome-modal{position:fixed;top:0;left:0;width:100%;height:100%;background:rgba(0,0,0,.8);display:flex;align-items:center;justify-content:center;z-index:2147483000;font-family:system-ui,-apple-system,"Segoe UI",Arial,sans-serif}
+#ik-nome-modal[hidden]{display:none}
+#ik-nome-card{background:#fff;color:#2c3e50;padding:24px;border-radius:12px;width:min(92vw,420px);text-align:center;box-shadow:0 10px 40px rgba(0,0,0,.4);box-sizing:border-box}
+#ik-nome-card h2{margin:0 0 12px;font-size:1.4em;color:#2c3e50}
+#ik-nome-card label{display:block;margin-bottom:8px}
+#ik-nome-input{width:100%;box-sizing:border-box;padding:12px;font-size:1.1em;border:2px solid #3498db;border-radius:8px;text-align:center}
+#ik-nome-input:focus-visible{outline:3px solid #f1c40f;outline-offset:2px}
+#ik-nome-erro{color:#c0392b;min-height:1.4em;margin:8px 0 0;font-size:.95em}
+#ik-nome-ok{margin-top:8px;padding:12px 28px;font-size:1.05em;font-weight:700;color:#fff;background:#3498db;border:0;border-radius:8px;cursor:pointer}
+#ik-nome-ok:hover{background:#2980b9}
+#ik-aluno{position:fixed;left:8px;bottom:8px;z-index:2147482000;font:600 12px/1.2 system-ui,-apple-system,"Segoe UI",Arial,sans-serif;padding:5px 10px;border-radius:999px;background:rgba(255,255,255,.92);border:1px solid #cbd5e1;color:#334155;cursor:pointer;max-width:70vw;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+#ik-aluno[hidden]{display:none}
+</style>
+<div id="ik-nome-modal" role="dialog" aria-modal="true" aria-labelledby="ik-nome-titulo" hidden>
+  <div id="ik-nome-card">
+    <h2 id="ik-nome-titulo">👤 Identificação do aluno</h2>
+    <label for="ik-nome-input">Digite o seu nome para começar:</label>
+    <input id="ik-nome-input" type="text" maxlength="40" autocomplete="name" placeholder="Digite seu nome">
+    <p id="ik-nome-erro" role="alert"></p>
+    <button id="ik-nome-ok" type="button">Continuar</button>
+  </div>
+</div>
+<button id="ik-aluno" type="button" title="Trocar aluno" hidden>👤 <span></span> · trocar</button>
+<script>
+var INFOKIDS_JOGO = 'Fabrica de Contas';
+function avisarInfoKidsConclusao(detalhes) {
+  try {
+    if (window.__infokidsConcluidoEnviado) return;
+    window.__infokidsConcluidoEnviado = true;
+    var payload = Object.assign({ tipo: 'INFOKIDS_ATIVIDADE_CONCLUIDA', concluido: true }, detalhes || {});
+    var destino = window.parent !== window ? window.parent : window.opener;
+    if (destino) destino.postMessage(payload, '*');
+  } catch (e) {}
+}
+(function () {
+  var modal = document.getElementById('ik-nome-modal'), input = document.getElementById('ik-nome-input'),
+      erro = document.getElementById('ik-nome-erro'), ok = document.getElementById('ik-nome-ok'),
+      selo = document.getElementById('ik-aluno'), nomeInfoKids = '', nomeAluno = '';
+  function limpar(v) { return String(v || '').replace(/[\u0000-\u001f\u007f]/g, ' ').replace(/\s+/g, ' ').trim().slice(0, 40); }
+  function bloquear(sim) {
+    Array.prototype.forEach.call(document.body.children, function (el) {
+      if (el === modal || el === selo || el.tagName === 'SCRIPT' || el.tagName === 'STYLE') return;
+      if (sim) { if (!el.inert) { el.inert = true; el.setAttribute('data-ik-inert', '1'); } }
+      else if (el.getAttribute('data-ik-inert')) { el.inert = false; el.removeAttribute('data-ik-inert'); }
+    });
+  }
+  function abrir() {
+    input.value = nomeAluno || nomeInfoKids || ''; erro.textContent = ''; modal.hidden = false; bloquear(true);
+    setTimeout(function () { input.focus(); input.select(); }, 50);
+  }
+  function confirmar() {
+    var n = limpar(input.value);
+    if (!n) { erro.textContent = 'Digite o seu nome para continuar.'; input.focus(); return; }
+    nomeAluno = n; selo.querySelector('span').textContent = n; selo.hidden = false; modal.hidden = true; bloquear(false);
+  }
+  ok.addEventListener('click', confirmar);
+  input.addEventListener('keydown', function (e) { e.stopPropagation(); if (e.key === 'Enter') { e.preventDefault(); confirmar(); } });
+  selo.addEventListener('click', abrir);
+  function avisarInfoKidsPronto() {
+    try {
+      var destino = window.parent !== window ? window.parent : window.opener;
+      if (destino) { destino.postMessage({ tipo: "INFOKIDS_PRONTO", jogo: INFOKIDS_JOGO }, "*"); }
+    } catch (e) { /* fora do portal */ }
+  }
+  window.addEventListener("message", function (e) {
+    try {
+      var d = e.data;
+      if (!d || d.tipo !== "INFOKIDS_ALUNO_IDENTIFICADO") return;
+      // Só aceita de quem embutiu/abriu o jogo (o portal), nunca de outra janela
+      var doPai = window.parent !== window && e.source === window.parent;
+      var doOpener = !!window.opener && e.source === window.opener;
+      if (!doPai && !doOpener) return;
+      if (d.logado !== true || d.visitante === true || typeof d.nome !== "string") return;
+      var n = limpar(d.nome);
+      if (!n) return;
+      nomeInfoKids = n;
+      if (!modal.hidden && !input.value.trim()) input.value = n;
+    } catch (err) { /* ignora mensagem inesperada */ }
+  });
+  window.addEventListener("load", avisarInfoKidsPronto);
+  abrir();
+})();
+</script>
 </body>
 </html>

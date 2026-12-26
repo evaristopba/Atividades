@@ -307,6 +307,47 @@
         let sessionStats = {};
         let studentName = '';
         let originalStudentName = '';
+        /* ===== Integração InfoKids: recebe o aluno logado no portal (só preenche o nome; o aluno confirma ou corrige) ===== */
+        const INFOKIDS_JOGO = 'Jogo da Forca-GM';
+        let nomeInfoKids = "";
+        function avisarInfoKidsConclusao(detalhes) {
+          try {
+            if (window.__infokidsConcluidoEnviado) return;
+            window.__infokidsConcluidoEnviado = true;
+            var payload = Object.assign({ tipo: 'INFOKIDS_ATIVIDADE_CONCLUIDA', concluido: true }, detalhes || {});
+            var destino = window.parent !== window ? window.parent : window.opener;
+            if (destino) destino.postMessage(payload, '*');
+          } catch (e) {}
+        }
+        function avisarInfoKidsPronto() {
+          try {
+            const destino = window.parent !== window ? window.parent : window.opener;
+            if (destino) {
+              destino.postMessage({ tipo: "INFOKIDS_PRONTO", jogo: INFOKIDS_JOGO }, "*");
+            }
+          } catch (e) {
+            // Ignora silenciosamente se estiver rodando fora do portal
+          }
+        }
+        window.addEventListener("message", e => {
+          try {
+            const d = e.data;
+            if (!d || d.tipo !== "INFOKIDS_ALUNO_IDENTIFICADO") return;
+            // Só aceita de quem embutiu/abriu o jogo (o portal), nunca de outra janela
+            const doPai = window.parent !== window && e.source === window.parent;
+            const doOpener = !!window.opener && e.source === window.opener;
+            if (!doPai && !doOpener) return;
+            if (d.logado !== true || d.visitante === true || typeof d.nome !== "string") return;
+            const n = d.nome.replace(/[\u0000-\u001f\u007f]/g, " ").replace(/\s+/g, " ").trim().slice(0, 40);
+            if (!n) return;
+            nomeInfoKids = n;
+            if (saveStudentNameInput && !saveStudentNameInput.value.trim()) saveStudentNameInput.value = n;
+          } catch (err) {
+            // Ignora mensagem inesperada
+          }
+        });
+        window.addEventListener("load", avisarInfoKidsPronto);
+
         let originalCreatedAt = '';
         let restorationLogs = [];
         let isRestoredSession = false;
@@ -337,7 +378,7 @@
 
         const saveProgressToFile = () => {
             if (saveStudentNameInput) {
-                saveStudentNameInput.value = studentName || '';
+                saveStudentNameInput.value = studentName || nomeInfoKids || '';
             }
             showModal(saveProgressModal);
             setTimeout(() => {
@@ -622,6 +663,12 @@
 
             if (categoryCompleted) {
                 completedCategories.add(selectedCategory);
+                // InfoKids: só conta ao zerar o ÚLTIMO nível: a Super Categoria (sem ela, a única categoria)
+                const regularesInfoKids = Object.keys(wordCategories).filter(k => k !== 'Super Categoria');
+                const ultimoNivelInfoKids = wordCategories['Super Categoria'] ? 'Super Categoria' : regularesInfoKids[regularesInfoKids.length - 1];
+                if (selectedCategory === ultimoNivelInfoKids) {
+                    avisarInfoKidsConclusao({ jogo: INFOKIDS_JOGO, pontos: score });
+                }
                 const extraTimeEarned = BASE_GAME_DURATION === 0 ? 0 : timeLeft;
                 savedBonusTime = extraTimeEarned;
 
@@ -891,6 +938,7 @@
 
             wordCategories = mergedCategories;
             completedCategories = new Set();
+            window.__infokidsConcluidoEnviado = false;
             savedBonusTime = 0;
             currentRoundBonusTime = 0;
             sessionStats = {};
