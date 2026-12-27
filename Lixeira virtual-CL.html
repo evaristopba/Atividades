@@ -73,6 +73,9 @@
     body.nivel1 .trash { min-height: 70px; font-size: 1rem; }
     .trash:hover { border-color: #a8a091; background: #fffdf7; }
     .trash:active { transform: scale(.98); cursor: grabbing; }
+    .trash.selected { border-color: var(--accent); background: #e6f4f4; box-shadow: 0 0 0 3px rgba(1,105,111,.22); }
+    .bin-card.tap-ready { cursor: pointer; border-color: var(--accent); }
+    .bin-card.tap-ready:hover { outline: 3px solid rgba(1,105,111,.22); }
     .message { margin-top: var(--space-4); min-height: 65px; display: flex; align-items: center; padding: var(--space-3); border-radius: var(--radius-md);
       border: 1px solid var(--border); background: var(--surface-2); font-size: var(--text-sm); }
     /* nivel1: feedback maior */
@@ -115,8 +118,102 @@
     @media (max-width: 580px) { .bins-grid { grid-template-columns: 1fr; } .bins-grid.nivel1 { grid-template-columns: 1fr; }
       .grid-2 { grid-template-columns: 1fr; } .stats { grid-template-columns: repeat(2, 1fr); } }
   </style>
-</head>
+<script src="/_aistudio-iframe.js?v=b4dec409"></script></head>
 <body>
+<!-- ================= IDENTIFICAÇÃO INFOKIDS ================= -->
+<style>
+  .ik-overlay{position:fixed;inset:0;background:rgba(15,23,42,.72);backdrop-filter:blur(5px);-webkit-backdrop-filter:blur(5px);display:none;align-items:center;justify-content:center;padding:16px;z-index:99999;font-family:"Segoe UI",Roboto,Arial,sans-serif;box-sizing:border-box}
+  .ik-overlay.ik-open{display:flex}
+  .ik-overlay *{box-sizing:border-box}
+  .ik-card{background:#fff;color:#1e293b;width:100%;max-width:420px;border-radius:20px;padding:24px 22px;box-shadow:0 24px 60px rgba(0,0,0,.35);border:3px solid #01696f;text-align:center;animation:ikPop .22s ease-out}
+  @keyframes ikPop{from{opacity:0;transform:scale(.92) translateY(10px)}to{opacity:1;transform:scale(1) translateY(0)}}
+  .ik-icon{font-size:2.4rem;line-height:1;margin-bottom:8px}
+  .ik-title{font-size:1.25rem;font-weight:800;color:#0b464a;margin:0 0 8px}
+  .ik-msg{font-size:.95rem;line-height:1.45;color:#475569;margin:0 0 14px}
+  .ik-badge{display:none;align-items:center;justify-content:center;gap:6px;margin:0 auto 12px;padding:5px 12px;border-radius:999px;background:#ecfdf5;border:1px solid #86efac;color:#166534;font-size:.78rem;font-weight:700;width:fit-content}
+  .ik-badge.ik-show{display:inline-flex}
+  .ik-input{width:100%;padding:12px 14px;border:2px solid #cbd5e1;border-radius:12px;font-size:1rem;font-weight:600;color:#0f172a;text-align:center;outline:none;transition:border-color .15s,box-shadow .15s;font-family:inherit;background:#f8fafc}
+  .ik-input:focus{border-color:#01696f;background:#fff;box-shadow:0 0 0 3px rgba(79,70,229,.18)}
+  .ik-error{min-height:1.15em;margin:6px 0 10px;font-size:.82rem;font-weight:700;color:#dc2626}
+  .ik-actions{display:flex;gap:10px;justify-content:center;margin-top:8px}
+  .ik-btn{border:none;border-radius:12px;padding:11px 22px;font-size:.95rem;font-weight:800;cursor:pointer;transition:transform .12s,filter .15s;font-family:inherit;background:linear-gradient(135deg,#01696f,#0f766e);color:#fff;flex:1;min-width:130px;box-shadow:0 6px 16px rgba(15,23,42,.2)}
+  .ik-btn:hover{transform:translateY(-1px);filter:brightness(1.05)}
+  .ik-btn:active{transform:scale(.97)}
+</style>
+<div id="ik-welcome-overlay" class="ik-overlay ik-open" role="dialog" aria-modal="true" aria-labelledby="ik-welcome-title">
+  <div class="ik-card">
+    <div class="ik-icon">👋</div>
+    <h2 id="ik-welcome-title" class="ik-title">Bem-vindo(a)!</h2>
+    <div id="ik-welcome-badge" class="ik-badge">✓ Identificado pelo InfoKids</div>
+    <p id="ik-welcome-msg" class="ik-msg">Digite seu nome para começar a jogar:</p>
+    <input id="ik-welcome-input" class="ik-input" type="text" maxlength="60" placeholder="Seu nome completo" autocomplete="name">
+    <div id="ik-welcome-error" class="ik-error"></div>
+    <div class="ik-actions">
+      <button id="ik-welcome-btn" type="button" class="ik-btn">Começar</button>
+    </div>
+  </div>
+</div>
+<script>
+(function(){
+  var wOverlay = document.getElementById("ik-welcome-overlay");
+  var wTitle = document.getElementById("ik-welcome-title");
+  var wBadge = document.getElementById("ik-welcome-badge");
+  var wMsg = document.getElementById("ik-welcome-msg");
+  var wInput = document.getElementById("ik-welcome-input");
+  var wErr = document.getElementById("ik-welcome-error");
+  var wBtn = document.getElementById("ik-welcome-btn");
+  var docTitle = (document.title || "").replace(/^[\s\S]?/, function(c){ return c; }).trim();
+  if (docTitle) wTitle.textContent = docTitle;
+  window.__ikAlunoNome = window.__ikAlunoNome || "";
+  function aplicarAluno(data){
+    if (data && data.logado && data.nome){
+      var nome = String(data.nome).trim();
+      if (nome){
+        window.__ikAlunoNome = nome;
+        wInput.value = nome;
+        wBadge.classList.add("ik-show");
+        wMsg.textContent = "Confirme seu nome para começar:";
+        wBtn.textContent = "Confirmar e começar";
+        wErr.textContent = "";
+      }
+    }
+  }
+  function confirmarNome(){
+    var nome = wInput.value.trim();
+    if (nome.length < 2){
+      wErr.textContent = "Por favor, digite seu nome (pelo menos 2 letras).";
+      wInput.focus();
+      return;
+    }
+    window.__ikAlunoNome = nome;
+    wErr.textContent = "";
+    wOverlay.classList.remove("ik-open");
+    if (typeof window.__ikAoConfirmarNome === "function"){
+      try { window.__ikAoConfirmarNome(nome); } catch (e) {}
+    }
+  }
+  wBtn.addEventListener("click", confirmarNome);
+  wInput.addEventListener("keydown", function(e){
+    if (e.key === "Enter"){ e.preventDefault(); e.stopPropagation(); confirmarNome(); }
+  });
+  window.addEventListener("message", function(event){
+    var data = event.data;
+    if (data && data.tipo === "INFOKIDS_ALUNO_IDENTIFICADO"){
+      aplicarAluno(data);
+    }
+  });
+  try {
+    var params = new URLSearchParams(window.location.search);
+    var urlNome = params.get("aluno") || params.get("nome") || "";
+    if (urlNome.trim()) aplicarAluno({ logado: true, nome: urlNome.trim() });
+  } catch (e) {}
+  try {
+    var destino = window.parent !== window ? window.parent : window.opener;
+    if (destino) destino.postMessage({ tipo: "INFOKIDS_PRONTO" }, "*");
+  } catch (e) {}
+  setTimeout(function(){ try { wInput.focus(); } catch(e){} }, 120);
+})();
+</script>
 <main class="wrap">
   <section class="hero">
     <h1 id="gameTitle">♻️ Game Coleta Seletiva</h1>
@@ -526,11 +623,12 @@ function setupUI() {
       </div></div>`;
   }).join('');
 
-  // Reanexa eventos de drag nas lixeiras recém-criadas
+  // Reanexa eventos de drag e toque/clique nas lixeiras recém-criadas
   document.querySelectorAll('.bin-card').forEach(bin => {
     bin.ondragover = e => { e.preventDefault(); bin.classList.add('dragover'); };
     bin.ondragleave = () => bin.classList.remove('dragover');
     bin.ondrop = e => { e.preventDefault(); bin.classList.remove('dragover'); handleDrop(bin.dataset.bin, bin); };
+    bin.onclick = () => { if (selectedId !== null) { draggedId = selectedId; selectedId = null; document.querySelectorAll('.bin-card').forEach(b => b.classList.remove('tap-ready')); handleDrop(bin.dataset.bin, bin); } };
   });
 
   // Tabela de lixeiras no guia (mostra só as do nível atual)
@@ -559,23 +657,25 @@ function setupUI() {
         <h3>🎮 Como jogar</h3>
         <ul>
           <li>👀 Olhe o nome do resíduo na lista do lado direito</li>
-          <li>🖱️ Arraste ele até a lixeira certa do lado esquerdo</li>
+          <li>🖱️ Arraste ele até a lixeira certa (ou <strong>toque/clique</strong> no item e depois na lixeira!)</li>
           <li>✅ Se acertar, o item some e você ganha um ponto!</li>
           <li>❌ Se errar, o item vai para o final da lista — tente de novo!</li>
           <li>❤️ Você tem <strong>5 vidas</strong>. A cada erro, perde 1 vida.</li>
           <li>🏆 A cada <strong>10 acertos seguidos</strong>, você ganha 1 vida extra!</li>
+          <li>🎓 <strong>Conclusão no InfoKids:</strong> a atividade só é contabilizada quando você separar <strong>todos os itens</strong> sem perder todas as vidas.</li>
         </ul>
         <p style="margin-top:.75rem;"><strong>Dica:</strong> Olhe bem a cor da lixeira! Azul = papel, Vermelha = plástico, Verde = vidro, Amarela = metal. 🎨</p>
       </div>`
     : `<div class="content-box">
         <h3>🎮 Como jogar o Game Coleta Seletiva</h3>
         <ul>
-          <li><strong>🎯 Objetivo:</strong> Arrastar cada resíduo para a lixeira correta.</li>
+          <li><strong>🎯 Objetivo:</strong> Arrastar cada resíduo para a lixeira correta (no celular/tablet, você também pode <strong>tocar no item e depois tocar na lixeira</strong>).</li>
           <li><strong>❤️ Vidas:</strong> Você começa com 5 vidas. A cada erro, perde 1 vida.</li>
           <li><strong>⭐ Pontuação:</strong> Cada acerto vale 1 ponto.</li>
           <li><strong>🏆 Vida extra:</strong> A cada <strong>10 acertos consecutivos</strong>, você ganha 1 vida!</li>
           <li><strong>⚠️ Erro:</strong> O item vai para o final da lista para nova tentativa.</li>
-          <li><strong>📺 Game over:</strong> Um vídeo educativo é exibido. O botão de reinício só libera após assistir.</li>
+          <li><strong>📺 Game over:</strong> Um vídeo educativo é exibido (se não estiver disponível, um resumo das cores aparece e libera o botão de reinício).</li>
+          <li><strong>🎓 Conclusão no InfoKids:</strong> só é registrada ao separar corretamente <strong>todos os resíduos</strong> sem perder todas as vidas.</li>
         </ul>
       </div>`;
 
@@ -615,69 +715,89 @@ function setupUI() {
     document.getElementById('howSubtitle').textContent = 'Para 4º e 5º ano — 4 lixeiras, linguagem simples!';
   }
 
-  // Aba BNCC
+  // Aba BNCC (códigos e descrições oficiais MEC)
   document.getElementById('tabBncc').innerHTML = NIVEL1
     ? `<div class="content-box">
-        <h3>📚 Alinhamento BNCC — 4º e 5º ano</h3>
-        <p style="margin-bottom:var(--space-3);font-size:var(--text-sm);">Este game apoia o desenvolvimento das seguintes competências e habilidades da Base Nacional Comum Curricular:</p>
+        <h3>📚 Alinhamento BNCC — Anos Iniciais (4 lixeiras)</h3>
+        <p style="margin-bottom:var(--space-3);font-size:var(--text-sm);">Códigos e textos oficiais da <strong>Base Nacional Comum Curricular (BNCC — MEC)</strong> trabalhados neste game:</p>
         <table>
-          <thead><tr><th>Código</th><th>Habilidade</th><th>Como o game contribui</th></tr></thead>
+          <thead><tr><th>Código</th><th>Habilidade oficial (BNCC)</th><th>Como o game contribui</th></tr></thead>
           <tbody>
             <tr>
-              <td><strong>EF04CI09</strong></td>
-              <td>Identificar os efeitos do descarte inadequado de resíduos sólidos no ambiente e na saúde humana.</td>
-              <td>O feedback de erro explica por que cada material precisa ir à lixeira certa, reforçando o impacto do descarte incorreto.</td>
+              <td><strong>EF01CI01</strong></td>
+              <td>Comparar características de diferentes materiais presentes em objetos de uso cotidiano, discutindo sua origem, os modos como são descartados e como podem ser usados de forma mais consciente.</td>
+              <td>Ao separar papel, plástico, vidro e metal, a criança reconhece os materiais presentes no dia a dia e seu descarte correto.</td>
+            </tr>
+            <tr>
+              <td><strong>EF02CI01</strong></td>
+              <td>Identificar de que materiais (metais, madeira, vidro etc.) são feitos os objetos que fazem parte da vida cotidiana, como esses objetos são utilizados e com quais materiais eram produzidos no passado.</td>
+              <td>Cada item da lista relaciona um objeto cotidiano ao seu material principal e à cor correspondente da coleta seletiva.</td>
+            </tr>
+            <tr>
+              <td><strong>EF03GE08</strong></td>
+              <td>Relacionar a produção de lixo doméstico ou da escola aos problemas causados pelo consumo excessivo e construir propostas para o consumo consciente, considerando a ampliação de hábitos de redução, reúso e reciclagem/descarte de materiais consumidos em casa, na escola e/ou no entorno.</td>
+              <td>Conecta os resíduos gerados em casa e na escola ao hábito prático de separar corretamente para reciclagem.</td>
             </tr>
             <tr>
               <td><strong>EF05CI05</strong></td>
-              <td>Construir propostas coletivas para um consumo mais consciente e refletir sobre os hábitos de consumo e a produção de resíduos.</td>
-              <td>A aba "Atividades" propõe ações concretas (caça ao lixo, montagem de lixeiras) que estimulam reflexão e protagonismo.</td>
+              <td>Construir propostas coletivas para um consumo mais consciente e criar soluções tecnológicas para o descarte adequado e a reutilização ou reciclagem de materiais consumidos na escola e/ou na vida cotidiana.</td>
+              <td>A aba "Atividades" e o feedback educativo estimulam ações concretas (montagem de lixeiras, caça ao reciclável e descarte consciente).</td>
             </tr>
             <tr>
-              <td><strong>EF05GE10</strong></td>
-              <td>Reconhecer e comparar atributos da qualidade ambiental em diferentes lugares, destacando situações que envolvem riscos ao ambiente e à saúde.</td>
-              <td>A distinção entre recicláveis e não recicláveis aborda diretamente a qualidade ambiental e os riscos do descarte indevido.</td>
+              <td><strong>EF05GE11</strong></td>
+              <td>Identificar e descrever problemas ambientais que ocorrem no entorno da escola e da residência (lixões, indústrias poluentes, destruição do patrimônio histórico etc.), propondo soluções (inclusive tecnológicas) para esses problemas.</td>
+              <td>Mostra como a separação correta evita o envio desnecessário de recicláveis para lixões e aterros.</td>
             </tr>
           </tbody>
         </table>
-        <p class="muted" style="margin-top:var(--space-3);">📌 <strong>Área:</strong> Ciências da Natureza e Geografia &nbsp;|&nbsp; <strong>Anos:</strong> 4º e 5º do Ensino Fundamental</p>
+        <p class="muted" style="margin-top:var(--space-3);">📌 <strong>Áreas:</strong> Ciências da Natureza e Geografia &nbsp;|&nbsp; <strong>Etapa:</strong> Ensino Fundamental — Anos Iniciais</p>
       </div>
       <div class="content-box">
         <h3>🌱 Competências Gerais da BNCC relacionadas</h3>
         <ul>
-          <li><strong>Competência 7 — Argumentação:</strong> Ao justificar por que cada resíduo pertence a uma lixeira, o aluno exercita o raciocínio e a argumentação com base em critérios científicos.</li>
-          <li><strong>Competência 10 — Responsabilidade e cidadania:</strong> A proposta de descarte correto desenvolve o senso de responsabilidade socioambiental e a participação cidadã.</li>
+          <li><strong>Competência 7 — Argumentação:</strong> Ao justificar por que cada resíduo pertence a uma lixeira, o aluno exercita o raciocínio com base em critérios científicos.</li>
+          <li><strong>Competência 10 — Responsabilidade e cidadania:</strong> A prática do descarte correto desenvolve responsabilidade socioambiental e cuidado com o coletivo.</li>
         </ul>
       </div>`
     : `<div class="content-box">
-        <h3>📚 Alinhamento BNCC — Ensino Fundamental II e Médio</h3>
-        <p style="margin-bottom:var(--space-3);font-size:var(--text-sm);">Este game apoia o desenvolvimento das seguintes competências e habilidades da Base Nacional Comum Curricular:</p>
+        <h3>📚 Alinhamento BNCC — Coleta Seletiva Completa (8 lixeiras)</h3>
+        <p style="margin-bottom:var(--space-3);font-size:var(--text-sm);">Códigos e textos oficiais da <strong>Base Nacional Comum Curricular (BNCC — MEC)</strong> trabalhados neste game:</p>
         <table>
-          <thead><tr><th>Código</th><th>Habilidade</th><th>Como o game contribui</th></tr></thead>
+          <thead><tr><th>Código</th><th>Habilidade oficial (BNCC)</th><th>Como o game contribui</th></tr></thead>
           <tbody>
             <tr>
-              <td><strong>EF06CI05</strong></td>
-              <td>Construir propostas coletivas para um consumo mais consciente e discutir os efeitos do descarte inadequado de resíduos sólidos.</td>
-              <td>A classificação em 8 categorias exige que o estudante compreenda as propriedades dos materiais e as consequências do descarte incorreto.</td>
+              <td><strong>EF03GE08</strong></td>
+              <td>Relacionar a produção de lixo doméstico ou da escola aos problemas causados pelo consumo excessivo e construir propostas para o consumo consciente, considerando a ampliação de hábitos de redução, reúso e reciclagem/descarte de materiais consumidos em casa, na escola e/ou no entorno.</td>
+              <td>Base do jogo: classificar resíduos domésticos e escolares segundo as cores oficiais da coleta seletiva.</td>
             </tr>
             <tr>
-              <td><strong>EF07CI08</strong></td>
-              <td>Avaliar como os processos de exploração dos recursos naturais e descarte de resíduos interferem na dinâmica de populações e nos ecossistemas.</td>
-              <td>O jogo aborda madeira, eletrônicos e rejeitos — categorias que evidenciam o ciclo de vida dos materiais e seus impactos ecossistêmicos.</td>
+              <td><strong>EF04GE11</strong></td>
+              <td>Identificar as características das paisagens naturais e antrópicas (relevo, cobertura vegetal, hidrografia entre outros) no ambiente em que vive, bem como a ação humana na conservação ou degradação dessas áreas.</td>
+              <td>Evidencia o impacto positivo ou negativo das decisões humanas de descarte sobre o ambiente natural e urbano.</td>
+            </tr>
+            <tr>
+              <td><strong>EF05CI05</strong></td>
+              <td>Construir propostas coletivas para um consumo mais consciente e criar soluções tecnológicas para o descarte adequado e a reutilização ou reciclagem de materiais consumidos na escola e/ou na vida cotidiana.</td>
+              <td>Classificar 8 categorias (incluindo orgânicos, madeira, eletrônicos e rejeitos) apoia o planejamento de descarte adequado na escola e na comunidade.</td>
+            </tr>
+            <tr>
+              <td><strong>EF05GE11</strong></td>
+              <td>Identificar e descrever problemas ambientais que ocorrem no entorno da escola e da residência (lixões, indústrias poluentes, destruição do patrimônio histórico etc.), propondo soluções (inclusive tecnológicas) para esses problemas.</td>
+              <td>O feedback de cada erro explica riscos ambientais do descarte incorreto de materiais perigosos e rejeitos.</td>
             </tr>
             <tr>
               <td><strong>EF09CI13</strong></td>
-              <td>Propor iniciativas individuais e coletivas para a solução de problemas ambientais da cidade ou do campo.</td>
+              <td>Propor iniciativas individuais e coletivas para a solução de problemas ambientais da cidade ou da comunidade, com base na análise de ações de consumo consciente e de sustentabilidade bem-sucedidas.</td>
               <td>A aba "Atividades" propõe ações reais (ponto de coleta de pilhas, compostagem) conectando o jogo à prática cidadã.</td>
             </tr>
             <tr>
-              <td><strong>EM13CNT207</strong></td>
-              <td>Analisar e debater situações que envolvem o descarte e reaproveitamento de materiais, avaliando riscos e benefícios para saúde e ambiente.</td>
-              <td>A presença de eletrônicos, rejeitos e itens ambíguos (ex.: bandeja de isopor, blister de remédio) promove análise crítica e debate.</td>
+              <td><strong>EM13CNT307</strong></td>
+              <td>Analisar as propriedades dos materiais para avaliar a adequação de seu uso em diferentes aplicações (industriais, cotidianas, arquitetônicas ou tecnológicas) e/ou propor soluções seguras e sustentáveis considerando seu contexto local e cotidiano.</td>
+              <td>Itens desafiadores (eletrônicos, madeira, resíduos químicos e rejeitos mistos) exigem análise das propriedades dos materiais para descarte seguro.</td>
             </tr>
           </tbody>
         </table>
-        <p class="muted" style="margin-top:var(--space-3);">📌 <strong>Áreas:</strong> Ciências da Natureza, Geografia e Competências Gerais &nbsp;|&nbsp; <strong>Etapa:</strong> EF II e Ensino Médio</p>
+        <p class="muted" style="margin-top:var(--space-3);">📌 <strong>Áreas:</strong> Ciências da Natureza e Geografia &nbsp;|&nbsp; <strong>Etapas:</strong> Ensino Fundamental e Ensino Médio</p>
       </div>
       <div class="content-box">
         <h3>🌱 Competências Gerais da BNCC relacionadas</h3>
@@ -695,7 +815,7 @@ function setupUI() {
 // ════════════════════════════════════════════
 //  LÓGICA DO JOGO
 // ════════════════════════════════════════════
-let lives = 5, score = 0, streak = 0, currentItems = [], draggedId = null;
+let lives = 5, score = 0, streak = 0, currentItems = [], draggedId = null, selectedId = null;
 const STREAK_GOAL = 10;
 
 const livesEl    = document.getElementById('lives');
@@ -761,8 +881,23 @@ function renderItems() {
     card.textContent = item.name;
     card.draggable = lives > 0;
     card.dataset.index = index;
-    card.ondragstart = () => draggedId = index;
+    card.ondragstart = () => { draggedId = index; selectedId = null; document.querySelectorAll('.trash').forEach(c => c.classList.remove('selected')); document.querySelectorAll('.bin-card').forEach(b => b.classList.remove('tap-ready')); };
     card.ondragend   = () => draggedId = null;
+    card.onclick = () => {
+      if (lives <= 0) return;
+      if (selectedId === index) {
+        selectedId = null;
+        card.classList.remove('selected');
+        document.querySelectorAll('.bin-card').forEach(b => b.classList.remove('tap-ready'));
+        setMessage('Seleção cancelada. Arraste ou toque em um item.');
+      } else {
+        selectedId = index;
+        document.querySelectorAll('.trash').forEach(c => c.classList.remove('selected'));
+        card.classList.add('selected');
+        document.querySelectorAll('.bin-card').forEach(b => b.classList.add('tap-ready'));
+        setMessage(`Item selecionado: ${item.name}. Agora clique ou toque na lixeira correta!`);
+      }
+    };
     itemsEl.appendChild(card);
   });
   updateStats();
@@ -790,7 +925,8 @@ function openErrorModal(item, chosen) {
 }
 
 function resetGame() {
-  lives = 5; score = 0; streak = 0;
+  lives = 5; score = 0; streak = 0; draggedId = null; selectedId = null;
+  document.querySelectorAll('.bin-card').forEach(b => b.classList.remove('tap-ready'));
   window.__infokidsConcluidoEnviado = false;   // nova partida: o InfoKids pode ser avisado de novo
   currentItems = shuffle(trashItems.map(i => ({ ...i })));
   setMessage(NIVEL1 ? '🔄 Nova partida! Você consegue separar tudo? 💪' : '🔄 Nova partida! Boa sorte! 🎯');
@@ -814,7 +950,7 @@ function checkState() {
 
   // VITÓRIA
   if (currentItems.length === 0) {
-    avisarInfoKidsConclusao({ jogo: 'Lixeira virtual-CL', acertos: score, nivel: NIVEL1 ? 1 : 2 });
+    avisarInfoKidsConclusao({ jogo: 'Lixeira virtual-CL', aluno: window.__ikAlunoNome || '', acertos: score, nivel: NIVEL1 ? 1 : 2 });
     setMessage('🎉 PARABÉNS! VOCÊ VENCEU! 🎉', 'good');
     const msg = NIVEL1
       ? `<h3 style="color:#01696f;">INCRÍVEL! Você separou tudo! 🌟</h3>
@@ -860,6 +996,7 @@ function checkState() {
       </div>`;
 
     const video = document.getElementById('videoEducativo');
+    const videoSource = video.querySelector('source');
     const botao = document.getElementById(botaoId);
     const habilitar = () => {
       botao.disabled = false;
@@ -868,8 +1005,27 @@ function checkState() {
       botao.innerHTML = NIVEL1 ? '💪 Tentar de Novo!' : '💪 Tentar Novamente';
       botao.onclick = () => resetGame();
     };
+    const aplicarFallbackVideo = () => {
+      if (video.dataset.fallbackApplied) return;
+      video.dataset.fallbackApplied = '1';
+      const box = video.parentElement;
+      if (box) {
+        box.innerHTML = '<p style="margin:0 0 .5rem;"><strong>💡 Revisão rápida antes de tentar novamente:</strong></p>'
+          + '<p style="margin:0;font-size:.9rem;line-height:1.5;">🔵 <strong>Azul:</strong> Papel &nbsp;|&nbsp; 🔴 <strong>Vermelha:</strong> Plástico &nbsp;|&nbsp; 🟢 <strong>Verde:</strong> Vidro &nbsp;|&nbsp; 🟡 <strong>Amarela:</strong> Metal'
+          + (NIVEL1 ? '' : '<br>🟤 <strong>Marrom:</strong> Orgânico &nbsp;|&nbsp; ⚫ <strong>Preta:</strong> Madeira &nbsp;|&nbsp; 🟠 <strong>Laranja:</strong> Eletrônico &nbsp;|&nbsp; ⬜ <strong>Cinza:</strong> Rejeito')
+          + '</p><p style="font-size:.75rem;margin:.6rem 0 0;color:#666;">Vídeo educativo (ColetaSeletiva.mp4) não está incluído neste arquivo; você já pode reiniciar a partida.</p>';
+      }
+      setMessage('💪 Revise as cores das lixeiras e tente novamente!', 'bad');
+      habilitar();
+    };
     video.addEventListener('ended', habilitar);
+    video.addEventListener('error', aplicarFallbackVideo);
+    if (videoSource) videoSource.addEventListener('error', aplicarFallbackVideo);
     if (video.ended) habilitar();
+    // Se o vídeo não carregar em até 1,5s (ex.: arquivo ausente), libera o botão automaticamente
+    setTimeout(() => {
+      if (video.readyState === 0 && !video.ended) aplicarFallbackVideo();
+    }, 1500);
     updateStats();
     return;
   }
@@ -929,7 +1085,7 @@ document.ondragend = () => draggedId = null;
 // Init
 setupUI();
 resetGame();
-setTimeout(() => howBackdrop.classList.add('open'), 500);
+window.__ikAoConfirmarNome = function() { setTimeout(() => howBackdrop.classList.add('open'), 250); };
 </script>
 </body>
 </html>

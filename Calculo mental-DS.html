@@ -713,7 +713,64 @@ header h2::after {
 .hint-error { background: #e74c3c; }
 .hint-info { background: #3498db; }
 
+
+/* Botão e modal com abas: Como jogar & BNCC */
+#openGuide { background: linear-gradient(45deg, #2563eb, #3b82f6); }
+#guideTabs {
+    display: flex;
+    gap: 8px;
+    justify-content: center;
+    margin-bottom: 16px;
+    flex-wrap: wrap;
+}
+.guide-tab {
+    padding: 10px 20px;
+    border: 2px solid #cbd5e1;
+    border-radius: 999px;
+    background: #f1f5f9;
+    color: #334155;
+    font-weight: bold;
+    font-size: 0.95em;
+    cursor: pointer;
+    transition: all 0.2s;
+    font-family: inherit;
+}
+.guide-tab.active {
+    background: #27ae60;
+    color: white;
+    border-color: #219a52;
+}
+.guide-panel { display: none; }
+.guide-panel.active { display: block; }
+#bnccPopup .destaque h4 {
+    margin: 0 0 8px 0;
+    color: #166534;
+    font-size: 1em;
+}
+#bnccPopup .bncc-note {
+    font-size: 0.85em;
+    color: #475569;
+    margin-top: 6px;
+}
+#phaseDoneBanner {
+    display: none;
+    background: #dcfce7;
+    color: #166534;
+    border: 2px solid #22c55e;
+    border-radius: 20px;
+    padding: 8px 18px;
+    font-weight: bold;
+    margin: 4px 0;
+    text-align: center;
+}
+#phaseDoneBanner.show { display: block; }
 /* Responsividade */
+@media(max-width:768px){
+    body { height: auto; min-height: 100vh; overflow-y: auto; padding-bottom: 16px; }
+    #game { flex-direction: column; width: 96%; }
+    #codeControls { flex-wrap: wrap; }
+    .board { width: 100%; }
+}
 @media(max-width:600px){
     .grid { grid-template-columns: 38px 38px; }
     .grid input { width: 38px; height: 38px; font-size: 18px; }
@@ -722,9 +779,103 @@ header h2::after {
     .code-btn { padding: 6px 12px; font-size: 0.8em; }
 }
 </style>
-</head>
+<script src="/_aistudio-iframe.js?v=b4dec409"></script></head>
 
 <body>
+<!-- ================= IDENTIFICAÇÃO INFOKIDS ================= -->
+<style>
+  .ik-overlay{position:fixed;inset:0;background:rgba(15,23,42,.72);backdrop-filter:blur(5px);-webkit-backdrop-filter:blur(5px);display:none;align-items:center;justify-content:center;padding:16px;z-index:99999;font-family:"Segoe UI",Roboto,Arial,sans-serif;box-sizing:border-box}
+  .ik-overlay.ik-open{display:flex}
+  .ik-overlay *{box-sizing:border-box}
+  .ik-card{background:#fff;color:#1e293b;width:100%;max-width:420px;border-radius:20px;padding:24px 22px;box-shadow:0 24px 60px rgba(0,0,0,.35);border:3px solid #7c3aed;text-align:center;animation:ikPop .22s ease-out}
+  @keyframes ikPop{from{opacity:0;transform:scale(.92) translateY(10px)}to{opacity:1;transform:scale(1) translateY(0)}}
+  .ik-icon{font-size:2.4rem;line-height:1;margin-bottom:8px}
+  .ik-title{font-size:1.25rem;font-weight:800;color:#4c1d95;margin:0 0 8px}
+  .ik-msg{font-size:.95rem;line-height:1.45;color:#475569;margin:0 0 14px}
+  .ik-badge{display:none;align-items:center;justify-content:center;gap:6px;margin:0 auto 12px;padding:5px 12px;border-radius:999px;background:#ecfdf5;border:1px solid #86efac;color:#166534;font-size:.78rem;font-weight:700;width:fit-content}
+  .ik-badge.ik-show{display:inline-flex}
+  .ik-input{width:100%;padding:12px 14px;border:2px solid #cbd5e1;border-radius:12px;font-size:1rem;font-weight:600;color:#0f172a;text-align:center;outline:none;transition:border-color .15s,box-shadow .15s;font-family:inherit;background:#f8fafc}
+  .ik-input:focus{border-color:#7c3aed;background:#fff;box-shadow:0 0 0 3px rgba(79,70,229,.18)}
+  .ik-error{min-height:1.15em;margin:6px 0 10px;font-size:.82rem;font-weight:700;color:#dc2626}
+  .ik-actions{display:flex;gap:10px;justify-content:center;margin-top:8px}
+  .ik-btn{border:none;border-radius:12px;padding:11px 22px;font-size:.95rem;font-weight:800;cursor:pointer;transition:transform .12s,filter .15s;font-family:inherit;background:linear-gradient(135deg,#7c3aed,#f97316);color:#fff;flex:1;min-width:130px;box-shadow:0 6px 16px rgba(15,23,42,.2)}
+  .ik-btn:hover{transform:translateY(-1px);filter:brightness(1.05)}
+  .ik-btn:active{transform:scale(.97)}
+</style>
+<div id="ik-welcome-overlay" class="ik-overlay ik-open" role="dialog" aria-modal="true" aria-labelledby="ik-welcome-title">
+  <div class="ik-card">
+    <div class="ik-icon">👋</div>
+    <h2 id="ik-welcome-title" class="ik-title">Bem-vindo(a)!</h2>
+    <div id="ik-welcome-badge" class="ik-badge">✓ Identificado pelo InfoKids</div>
+    <p id="ik-welcome-msg" class="ik-msg">Digite seu nome para começar a jogar:</p>
+    <input id="ik-welcome-input" class="ik-input" type="text" maxlength="60" placeholder="Seu nome completo" autocomplete="name">
+    <div id="ik-welcome-error" class="ik-error"></div>
+    <div class="ik-actions">
+      <button id="ik-welcome-btn" type="button" class="ik-btn">Começar</button>
+    </div>
+  </div>
+</div>
+<script>
+(function(){
+  var wOverlay = document.getElementById("ik-welcome-overlay");
+  var wTitle = document.getElementById("ik-welcome-title");
+  var wBadge = document.getElementById("ik-welcome-badge");
+  var wMsg = document.getElementById("ik-welcome-msg");
+  var wInput = document.getElementById("ik-welcome-input");
+  var wErr = document.getElementById("ik-welcome-error");
+  var wBtn = document.getElementById("ik-welcome-btn");
+  var docTitle = (document.title || "").replace(/^[\s\S]?/, function(c){ return c; }).trim();
+  if (docTitle) wTitle.textContent = docTitle;
+  window.__ikAlunoNome = window.__ikAlunoNome || "";
+  function aplicarAluno(data){
+    if (data && data.logado && data.nome){
+      var nome = String(data.nome).trim();
+      if (nome){
+        window.__ikAlunoNome = nome;
+        wInput.value = nome;
+        wBadge.classList.add("ik-show");
+        wMsg.textContent = "Confirme seu nome para começar:";
+        wBtn.textContent = "Confirmar e começar";
+        wErr.textContent = "";
+      }
+    }
+  }
+  function confirmarNome(){
+    var nome = wInput.value.trim();
+    if (nome.length < 2){
+      wErr.textContent = "Por favor, digite seu nome (pelo menos 2 letras).";
+      wInput.focus();
+      return;
+    }
+    window.__ikAlunoNome = nome;
+    wErr.textContent = "";
+    wOverlay.classList.remove("ik-open");
+    if (typeof window.__ikAoConfirmarNome === "function"){
+      try { window.__ikAoConfirmarNome(nome); } catch (e) {}
+    }
+  }
+  wBtn.addEventListener("click", confirmarNome);
+  wInput.addEventListener("keydown", function(e){
+    if (e.key === "Enter"){ e.preventDefault(); e.stopPropagation(); confirmarNome(); }
+  });
+  window.addEventListener("message", function(event){
+    var data = event.data;
+    if (data && data.tipo === "INFOKIDS_ALUNO_IDENTIFICADO"){
+      aplicarAluno(data);
+    }
+  });
+  try {
+    var params = new URLSearchParams(window.location.search);
+    var urlNome = params.get("aluno") || params.get("nome") || "";
+    if (urlNome.trim()) aplicarAluno({ logado: true, nome: urlNome.trim() });
+  } catch (e) {}
+  try {
+    var destino = window.parent !== window ? window.parent : window.opener;
+    if (destino) destino.postMessage({ tipo: "INFOKIDS_PRONTO" }, "*");
+  } catch (e) {}
+  setTimeout(function(){ try { wInput.focus(); } catch(e){} }, 120);
+})();
+</script>
 
 <header><h2>Cálculo Mental</h2></header>
 
@@ -747,6 +898,7 @@ header h2::after {
 <button class="code-btn" id="generateCode">🔑 GERAR CÓDIGO</button>
 <button class="code-btn" id="restoreCode">🔄 RESTAURAR</button>
 <button class="code-btn" id="openReport">📊 RELATÓRIO</button>
+<button class="code-btn" id="openGuide">💡 COMO JOGAR &amp; BNCC</button>
 </div>
 
 <!-- Overlay para mostrar código gerado -->
@@ -763,7 +915,7 @@ header h2::after {
 <div id="inputOverlay">
 <div id="inputPopup">
 <h3>📝 DIGITE O CÓDIGO</h3>
-<input type="text" id="codeInput" placeholder="Ex: 1-12-240-30-3-540" autocomplete="off">
+<input type="text" id="codeInput" placeholder="Ex: 1-12-240-30-3-1-0" autocomplete="off">
 <div class="input-actions">
 <button class="action-btn" id="confirmRestore">RESTAURAR</button>
 <button class="action-btn" id="cancelRestore">CANCELAR</button>
@@ -790,57 +942,81 @@ header h2::after {
 </div>
 </div>
 
-<!-- Overlay da BNCC -->
+<!-- Overlay Como jogar & BNCC -->
 <div id="bnccOverlay">
 <div id="bnccPopup">
-<h2>📚 BASE NACIONAL COMUM CURRICULAR</h2>
-<p style="text-align:center; color:#7f8c8d; margin-bottom:20px">Habilidades desenvolvidas neste jogo</p>
-
-<h3>🎯 ENSINO FUNDAMENTAL - ANOS INICIAIS</h3>
-
-<div class="destaque">
-<p><strong>🔢 NÚMEROS</strong></p>
-<ul>
-<li><strong>(EF01MA05)</strong> Comparar números naturais de até duas ordens</li>
-<li><strong>(EF02MA04)</strong> Compor e decompor números naturais</li>
-<li><strong>(EF03MA05)</strong> Utilizar diferentes procedimentos de cálculo mental e escrito</li>
-<li><strong>(EF04MA03)</strong> Resolver problemas com números naturais envolvendo adição</li>
-<li><strong>(EF05MA07)</strong> Resolver problemas de adição com números naturais</li>
-</ul>
+<h2 id="guideModalTitle">💡 COMO JOGAR &amp; BNCC</h2>
+<div id="guideTabs" role="tablist">
+  <button type="button" class="guide-tab active" data-guide-tab="como">🎮 Como jogar</button>
+  <button type="button" class="guide-tab" data-guide-tab="bncc">📚 BNCC</button>
 </div>
 
-<div class="destaque">
-<p><strong>🧮 OPERAÇÕES</strong></p>
-<ul>
-<li><strong>(EF02MA05)</strong> Construir fatos básicos da adição</li>
-<li><strong>(EF03MA06)</strong> Resolver problemas de adição com significados de juntar e acrescentar</li>
-<li><strong>(EF04MA04)</strong> Utilizar as relações entre adição</li>
-<li><strong>(EF05MA08)</strong> Resolver problemas de adição com números naturais</li>
-</ul>
+<div class="guide-panel active" id="guidePanelComo">
+  <div class="destaque">
+    <h4>🎯 Objetivo do jogo</h4>
+    <p>Em cada desafio aparecem <strong>6 cartões</strong>. O número no topo do cartão é a <strong>soma total</strong> dos 4 quadradinhos abaixo. Descubra o número que está faltando (<code>?</code>) em cada cartão!</p>
+  </div>
+  <div class="destaque">
+    <h4>🕹️ Passo a passo</h4>
+    <ul>
+      <li><strong>1. Selecione um espaço:</strong> clique ou toque no quadradinho com <code>?</code>.</li>
+      <li><strong>2. Digite o número:</strong> use o <strong>teclado virtual</strong> na tela ou o <strong>teclado do computador</strong>.</li>
+      <li><strong>3. Confirme:</strong> clique no botão verde <strong>✓</strong> (ou pressione <strong>Enter</strong>) para conferir os cartões preenchidos.</li>
+      <li><strong>4. Apagar:</strong> use o botão laranja <strong>←</strong> ou a tecla <strong>Backspace</strong>. Números negativos não são permitidos.</li>
+      <li><strong>5. Avance de desafio:</strong> ao acertar os 6 cartões, você ganha <strong>+20 pontos de bônus</strong> e passa para o próximo desafio (são <strong>20 desafios por fase</strong>).</li>
+    </ul>
+  </div>
+  <div class="destaque">
+    <h4>📈 Fases, pontuação e código de progresso</h4>
+    <ul>
+      <li><strong>Fases progressivas:</strong> <code>1–20</code> (1º ano), <code>1–50</code> (2º ano), <code>1–100</code> (3º ao 5º ano) e <code>1–1000</code> (Desafio).</li>
+      <li><strong>Pontuação:</strong> +10 pontos por cartão certo e +20 pontos ao completar os 6 cartões do desafio.</li>
+      <li><strong>🔑 Gerar Código / 🔄 Restaurar:</strong> salva um código de 7 partes (ex.: <code>1-12-240-30-3-1-0</code>) para continuar depois do ponto onde parou.</li>
+      <li><strong>📊 Relatório:</strong> mostra fase atual, desafio, pontuação, acertos, erros e taxa de acerto.</li>
+      <li><strong>✅ Conclusão no InfoKids:</strong> o registro de conclusão só é enviado ao finalizar todos os <strong>20 desafios da fase</strong> (resolução parcial não é contabilizada).</li>
+    </ul>
+  </div>
 </div>
 
-<div class="destaque">
-<p><strong>📊 RACIOCÍNIO LÓGICO</strong></p>
-<ul>
-<li><strong>(EF02MA09)</strong> Construir sequências de números naturais</li>
-<li><strong>(EF03MA10)</strong> Identificar regularidades em sequências</li>
-<li><strong>(EF04MA11)</strong> Analisar e resolver problemas com sistema de numeração</li>
-<li><strong>(EF05MA12)</strong> Resolver problemas que envolvam variação de quantidades</li>
-</ul>
+<div class="guide-panel" id="guidePanelBncc">
+  <p style="text-align:center; color:#475569; margin:0 0 14px">Códigos e descrições oficiais da <strong>Base Nacional Comum Curricular (BNCC — MEC)</strong> para Matemática (Ensino Fundamental — Anos Iniciais).</p>
+
+  <div class="destaque">
+    <h4>🔢 1º e 2º ano — Fases 1–20 e 1–50</h4>
+    <ul>
+      <li><strong>(EF01MA06)</strong> Construir fatos básicos da adição e utilizá-los em procedimentos de cálculo para resolver problemas.</li>
+      <li><strong>(EF01MA07)</strong> Compor e decompor número de até duas ordens, por meio de diferentes adições, com o suporte de material manipulável, contribuindo para a compreensão de características do sistema de numeração decimal e o desenvolvimento de estratégias de cálculo.</li>
+      <li><strong>(EF02MA04)</strong> Compor e decompor números naturais de até três ordens, com suporte de material manipulável, por meio de diferentes adições.</li>
+      <li><strong>(EF02MA05)</strong> Construir fatos básicos da adição e subtração e utilizá-los no cálculo mental ou escrito.</li>
+      <li><strong>(EF02MA06)</strong> Resolver e elaborar problemas de adição e de subtração, envolvendo números de até três ordens, com os significados de juntar, acrescentar, separar, retirar, utilizando estratégias pessoais ou convencionais.</li>
+    </ul>
+  </div>
+
+  <div class="destaque">
+    <h4>🧮 3º e 4º ano — Fases 1–100 e 1–1000</h4>
+    <ul>
+      <li><strong>(EF03MA03)</strong> Construir e utilizar fatos básicos da adição e da multiplicação para o cálculo mental ou escrito.</li>
+      <li><strong>(EF03MA05)</strong> Utilizar diferentes procedimentos de cálculo mental e escrito, inclusive os convencionais, para resolver problemas significativos envolvendo adição e subtração com números naturais.</li>
+      <li><strong>(EF03MA06)</strong> Resolver e elaborar problemas de adição e subtração com os significados de juntar, acrescentar, separar, retirar, comparar e completar quantidades, utilizando diferentes estratégias de cálculo exato ou aproximado, incluindo cálculo mental.</li>
+      <li><strong>(EF04MA03)</strong> Resolver e elaborar problemas com números naturais envolvendo adição e subtração, utilizando estratégias diversas, como cálculo, cálculo mental e algoritmos, além de fazer estimativas do resultado.</li>
+      <li><strong>(EF04MA04)</strong> Utilizar as relações entre adição e subtração, bem como entre multiplicação e divisão, para ampliar as estratégias de cálculo.</li>
+    </ul>
+  </div>
+
+  <div class="destaque">
+    <h4>🚀 5º ano — Ampliação e cálculo mental</h4>
+    <ul>
+      <li><strong>(EF05MA07)</strong> Resolver e elaborar problemas de adição e subtração com números naturais e com números racionais, cuja representação decimal seja finita, utilizando estratégias diversas, como cálculo por estimativa, cálculo mental e algoritmos.</li>
+    </ul>
+    <p class="bncc-note"><em>Nota: neste jogo, o aluno determina a parcela faltante de adições com 4 números naturais distintos (relação inversa entre adição e subtração), desenvolvendo decomposição e cálculo mental progressivo.</em></p>
+  </div>
 </div>
 
-<div style="background:#f8f9fa; padding:15px; border-radius:8px; margin-top:20px">
-<p><strong>🎯 OBJETIVOS DE APRENDIZAGEM:</strong></p>
-<p>• Desenvolver o cálculo mental<br>
-• Compreender relações numéricas<br>
-• Aprimorar raciocínio lógico-matemático<br>
-• Resolver problemas de adição<br>
-• Trabalhar com diferentes grandezas numéricas</p>
+<button id="closeBncc">VOLTAR AO JOGO</button>
+</div>
 </div>
 
-<button id="closeBncc">VOLTAR</button>
-</div>
-</div>
+<div id="phaseDoneBanner"></div>
 
 <div id="game">
 <div class="board" id="board"></div>
@@ -907,7 +1083,8 @@ function generatePuzzle(level, used) {
     while (tries < 500) {
         tries++;
         
-        let total = rand(level.min, level.max);
+        let minTotal = Math.max(level.min, 10);
+        let total = rand(minTotal, level.max);
         let a = rand(1, total - 3);
         let b = rand(1, total - a - 2);
         let c = rand(1, total - a - b - 1);
@@ -990,6 +1167,7 @@ function selectInput(inp) {
 }
 
 function confirmAnswers() {
+    if (allPhasesCompleted) return;
     puzzles.forEach((p, i) => {
         if (solved.has(i)) return;
         
@@ -1066,9 +1244,12 @@ function avisarInfoKidsConclusao(detalhes) {
   } catch (e) {}
 }
 
+let allPhasesCompleted = false;
+
 function finishPhase() {
     avisarInfoKidsConclusao({
         jogo: 'Calculo mental-DS',
+        aluno: window.__ikAlunoNome || '',
         fase: currentLevel,
         nivel: levels[currentLevel] ? levels[currentLevel].ano : '',
         pontos: score,
@@ -1090,21 +1271,44 @@ function finishPhase() {
         // Mostra hint da próxima fase
         showHint(`📚 Próxima fase: ${levels[currentLevel].min}–${levels[currentLevel].max}`, 'info');
     } else {
+        allPhasesCompleted = true;
         showHint('🏆 PARABÉNS! Você concluiu TODAS as fases!', 'success');
-        // Mantém todas as fases desbloqueadas
+        // Mantém todas as fases desbloqueadas sem reiniciar o desafio em loop
         highestUnlockedLevel = 3;
         currentLevel = 3;
         challenge = 20;
         updatePhaseButtons();
-        newChallenge();
+        updateUI();
+        document.getElementById('progressFill').style.width = '100%';
+        const banner = document.getElementById('phaseDoneBanner');
+        if (banner) {
+            banner.innerHTML = '🏆 Parabéns! Você concluiu todos os 20 desafios da fase final! ' +
+                '<button type="button" onclick="restartAllChallenges()" style="margin-left:8px;padding:4px 12px;border:none;border-radius:999px;background:#16a34a;color:#fff;font-weight:bold;cursor:pointer;">Jogar novamente</button>';
+            banner.classList.add('show');
+        }
     }
+}
+
+function restartAllChallenges() {
+    allPhasesCompleted = false;
+    window.__infokidsConcluidoEnviado = false;
+    currentLevel = initialLevel;
+    highestUnlockedLevel = initialLevel;
+    challenge = 1;
+    score = 0;
+    hits = 0;
+    errors = 0;
+    const banner = document.getElementById('phaseDoneBanner');
+    if (banner) banner.classList.remove('show');
+    updatePhaseButtons();
+    newChallenge();
 }
 
 /* ---------------- SISTEMA DE CÓDIGO SIMPLIFICADO ---------------- */
 
 function generateSimpleCode() {
     // Formato: faseAtual-desafio-pontos-acertos-erros-maiorFase-validacao
-    // Exemplo: 2-15-340-45-5-2-540
+    // Exemplo: 1-12-240-30-3-1-0
     // A MAIOR FASE é incluída para manter a progressão correta
     
     const code = [
@@ -1274,18 +1478,37 @@ function setupCodeInterface() {
         codeOverlay.style.display = 'none';
     };
     
-    // Clicar no código para copiar
+    // Clicar no código para copiar (com fallback seguro para iframe)
     generatedCode.onclick = () => {
         const code = generatedCode.innerText;
-        navigator.clipboard.writeText(code).then(() => {
+        const onCopied = () => {
             showHint('📋 Código copiado!', 'success');
-            
-            // Feedback visual
             generatedCode.style.background = '#d4edda';
             setTimeout(() => {
                 generatedCode.style.background = '#f8f9fa';
             }, 200);
-        });
+        };
+        const fallbackCopy = () => {
+            try {
+                const ta = document.createElement('textarea');
+                ta.value = code;
+                ta.style.position = 'fixed';
+                ta.style.opacity = '0';
+                document.body.appendChild(ta);
+                ta.select();
+                const ok = document.execCommand('copy');
+                document.body.removeChild(ta);
+                if (ok) onCopied();
+                else showHint('Selecione e copie o código manualmente.', 'info');
+            } catch (e) {
+                showHint('Selecione e copie o código manualmente.', 'info');
+            }
+        };
+        if (navigator.clipboard && navigator.clipboard.writeText) {
+            navigator.clipboard.writeText(code).then(onCopied).catch(fallbackCopy);
+        } else {
+            fallbackCopy();
+        }
     };
     
     // Abrir overlay de restauração
@@ -1359,9 +1582,28 @@ function setupCodeInterface() {
         }
     });
     
-    // Funções da BNCC
-    bnccButton.onclick = () => {
+    // Funções do modal com abas (Como jogar & BNCC)
+    const openGuideBtn = document.getElementById('openGuide');
+    const guideTabBtns = document.querySelectorAll('.guide-tab');
+    const guidePanelComo = document.getElementById('guidePanelComo');
+    const guidePanelBncc = document.getElementById('guidePanelBncc');
+    function switchGuideTab(tab) {
+        guideTabBtns.forEach(b => b.classList.toggle('active', b.dataset.guideTab === tab));
+        guidePanelComo.classList.toggle('active', tab === 'como');
+        guidePanelBncc.classList.toggle('active', tab === 'bncc');
+    }
+    function openGuideModal(tab) {
+        switchGuideTab(tab || 'como');
         bnccOverlay.style.display = 'flex';
+    }
+    guideTabBtns.forEach(b => {
+        b.onclick = () => switchGuideTab(b.dataset.guideTab);
+    });
+    if (openGuideBtn) {
+        openGuideBtn.onclick = () => openGuideModal('como');
+    }
+    bnccButton.onclick = () => {
+        openGuideModal('bncc');
     };
     
     closeBncc.onclick = () => {
@@ -1424,6 +1666,9 @@ function createKeyboard() {
 /* ---------------- TECLADO DO PC ---------------- */
 
 window.addEventListener("keydown", e => {
+    const ikOv = document.getElementById("ik-welcome-overlay");
+    if (ikOv && ikOv.classList.contains("ik-open")) return;
+    if (document.activeElement && document.activeElement.id === "codeInput") return;
     if (!selected) return;
     
     // Impede digitar sinal de menos
