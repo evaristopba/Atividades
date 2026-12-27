@@ -1247,14 +1247,6 @@ function avisarInfoKidsConclusao(detalhes) {
 let allPhasesCompleted = false;
 
 function finishPhase() {
-    avisarInfoKidsConclusao({
-        jogo: 'Calculo mental-DS',
-        aluno: window.__ikAlunoNome || '',
-        fase: currentLevel,
-        nivel: levels[currentLevel] ? levels[currentLevel].ano : '',
-        pontos: score,
-        acertos: hits
-    });
     if (currentLevel < levels.length - 1) {
         showHint('🎉 Parabéns! Fase concluída!', 'success');
         
@@ -1272,6 +1264,15 @@ function finishPhase() {
         showHint(`📚 Próxima fase: ${levels[currentLevel].min}–${levels[currentLevel].max}`, 'info');
     } else {
         allPhasesCompleted = true;
+        avisarInfoKidsConclusao({
+            jogo: 'Calculo mental-DS',
+            aluno: window.__ikAlunoNome || '',
+            fase: currentLevel,
+            nivel: levels[currentLevel] ? levels[currentLevel].ano : '',
+            pontos: score,
+            acertos: hits,
+            vencedor: true
+        });
         showHint('🏆 PARABÉNS! Você concluiu TODAS as fases!', 'success');
         // Mantém todas as fases desbloqueadas sem reiniciar o desafio em loop
         highestUnlockedLevel = 3;

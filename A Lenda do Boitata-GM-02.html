@@ -168,7 +168,7 @@
             }
         }
     </style>
-</head>
+<script src="/_aistudio-iframe.js?v=b4dec409"></script></head>
 <body class="dark">
     
     <div id="visual-effects-container"></div>
@@ -628,5 +628,247 @@
             createBackgroundEffects();
         });
     </script>
+<!-- ================= MODAIS PRÓPRIOS INFOKIDS (SEM ALERT/CONFIRM/PROMPT) ================= -->
+<style>
+  .ik-dlg-overlay{position:fixed;inset:0;background:rgba(15,23,42,.74);backdrop-filter:blur(4px);-webkit-backdrop-filter:blur(4px);display:none;align-items:center;justify-content:center;padding:16px;z-index:100020;font-family:"Segoe UI",Roboto,Arial,sans-serif;box-sizing:border-box}
+  .ik-dlg-overlay.ik-open{display:flex}
+  .ik-dlg-overlay *{box-sizing:border-box}
+  .ik-dlg-card{background:#fff;color:#1e293b;width:100%;max-width:440px;border-radius:18px;padding:22px;box-shadow:0 24px 60px rgba(0,0,0,.38);border:3px solid #2563eb;text-align:center;animation:ikDlgPop .18s ease-out}
+  @keyframes ikDlgPop{from{opacity:0;transform:scale(.94) translateY(8px)}to{opacity:1;transform:scale(1) translateY(0)}}
+  .ik-dlg-title{font-size:1.15rem;font-weight:800;color:#1e3a8a;margin:0 0 8px}
+  .ik-dlg-msg{font-size:.95rem;line-height:1.5;color:#334155;margin:0 0 14px;white-space:pre-line;word-break:break-word}
+  .ik-dlg-input{width:100%;padding:11px 13px;border:2px solid #cbd5e1;border-radius:12px;font-size:.98rem;color:#0f172a;text-align:center;outline:none;margin:0 0 14px;font-family:inherit;background:#f8fafc}
+  .ik-dlg-input:focus{border-color:#2563eb;background:#fff;box-shadow:0 0 0 3px rgba(37,99,235,.18)}
+  .ik-dlg-actions{display:flex;gap:10px;justify-content:center;flex-wrap:wrap}
+  .ik-dlg-btn{border:none;border-radius:12px;padding:10px 20px;font-size:.92rem;font-weight:800;cursor:pointer;font-family:inherit;min-width:110px;transition:transform .12s,filter .15s}
+  .ik-dlg-btn:hover{transform:translateY(-1px);filter:brightness(1.05)}
+  .ik-dlg-btn-ok{background:linear-gradient(135deg,#2563eb,#4f46e5);color:#fff}
+  .ik-dlg-btn-cancel{background:#e2e8f0;color:#334155}
+</style>
+<div id="ik-dialog-overlay" class="ik-dlg-overlay" role="dialog" aria-modal="true" aria-labelledby="ik-dlg-title">
+  <div class="ik-dlg-card">
+    <h2 id="ik-dlg-title" class="ik-dlg-title">Aviso</h2>
+    <p id="ik-dlg-msg" class="ik-dlg-msg"></p>
+    <input id="ik-dlg-input" class="ik-dlg-input" type="text" style="display:none">
+    <div class="ik-dlg-actions">
+      <button id="ik-dlg-cancel" type="button" class="ik-dlg-btn ik-dlg-btn-cancel" style="display:none">Cancelar</button>
+      <button id="ik-dlg-ok" type="button" class="ik-dlg-btn ik-dlg-btn-ok">OK</button>
+    </div>
+  </div>
+</div>
+<script>
+(function(){
+  var ov=document.getElementById("ik-dialog-overlay");
+  var tEl=document.getElementById("ik-dlg-title");
+  var mEl=document.getElementById("ik-dlg-msg");
+  var iEl=document.getElementById("ik-dlg-input");
+  var cBtn=document.getElementById("ik-dlg-cancel");
+  var oBtn=document.getElementById("ik-dlg-ok");
+  var queue=[], active=null;
+  function renderNext(){
+    if(active||!queue.length) return;
+    active=queue.shift();
+    tEl.textContent=active.title||"Aviso";
+    mEl.textContent=active.msg==null?"":String(active.msg);
+    if(active.mode==="prompt"){
+      iEl.style.display="block";
+      iEl.value=active.def||"";
+      cBtn.style.display="inline-flex";
+      oBtn.textContent="Confirmar";
+      setTimeout(function(){ try{iEl.focus();iEl.select();}catch(e){} },40);
+    } else if(active.mode==="confirm"){
+      iEl.style.display="none";
+      cBtn.style.display="inline-flex";
+      oBtn.textContent="Sim";
+      setTimeout(function(){ try{oBtn.focus();}catch(e){} },40);
+    } else {
+      iEl.style.display="none";
+      cBtn.style.display="none";
+      oBtn.textContent="OK";
+      setTimeout(function(){ try{oBtn.focus();}catch(e){} },40);
+    }
+    ov.classList.add("ik-open");
+  }
+  function close(ok){
+    if(!active) return;
+    var cur=active; active=null;
+    ov.classList.remove("ik-open");
+    if(cur.mode==="alert"){ if(cur.cb) cur.cb(); }
+    else if(cur.mode==="confirm"){ if(ok&&cur.onOk) cur.onOk(); else if(!ok&&cur.onCancel) cur.onCancel(); }
+    else if(cur.mode==="prompt"){ if(ok&&cur.onOk) cur.onOk(iEl.value); else if(!ok&&cur.onCancel) cur.onCancel(); }
+    renderNext();
+  }
+  oBtn.addEventListener("click",function(){ close(true); });
+  cBtn.addEventListener("click",function(){ close(false); });
+  ov.addEventListener("click",function(e){ if(e.target===ov && active && active.mode!=="alert") close(false); });
+  document.addEventListener("keydown",function(e){
+    if(!ov.classList.contains("ik-open")) return;
+    if(e.key==="Escape"){ e.preventDefault(); e.stopPropagation(); close(false); }
+    else if(e.key==="Enter" && active && active.mode==="prompt"){ e.preventDefault(); e.stopPropagation(); close(true); }
+    else if(document.activeElement===iEl){ e.stopPropagation(); }
+  },true);
+  window.__ikAlert=function(msg,title){ queue.push({mode:"alert",msg:msg,title:title||"Aviso"}); renderNext(); };
+  window.__ikConfirm=function(msg,onOk,onCancel,title){ queue.push({mode:"confirm",msg:msg,onOk:onOk,onCancel:onCancel,title:title||"Confirmação"}); renderNext(); };
+  window.__ikPrompt=function(msg,def,onOk,onCancel,title){ queue.push({mode:"prompt",msg:msg,def:def||"",onOk:onOk,onCancel:onCancel,title:title||"Informe o valor"}); renderNext(); };
+  window.alert=function(msg){ window.__ikAlert(msg); };
+})();
+</script>
+
+<!-- ================= IDENTIFICAÇÃO DO ALUNO INFOKIDS ================= -->
+<style>
+  .ik-w-overlay{position:fixed;inset:0;background:rgba(15,23,42,.74);backdrop-filter:blur(5px);-webkit-backdrop-filter:blur(5px);display:none;align-items:center;justify-content:center;padding:16px;z-index:100010;font-family:"Segoe UI",Roboto,Arial,sans-serif;box-sizing:border-box}
+  .ik-w-overlay.ik-open{display:flex}
+  .ik-w-overlay *{box-sizing:border-box}
+  .ik-w-card{background:#fff;color:#1e293b;width:100%;max-width:420px;border-radius:20px;padding:24px 22px;box-shadow:0 24px 60px rgba(0,0,0,.38);border:3px solid #4f46e5;text-align:center;animation:ikWPop .2s ease-out}
+  @keyframes ikWPop{from{opacity:0;transform:scale(.93) translateY(10px)}to{opacity:1;transform:scale(1) translateY(0)}}
+  .ik-w-icon{font-size:2.3rem;line-height:1;margin-bottom:8px}
+  .ik-w-title{font-size:1.25rem;font-weight:800;color:#312e81;margin:0 0 8px}
+  .ik-w-badge{display:none;align-items:center;justify-content:center;gap:6px;margin:0 auto 12px;padding:5px 12px;border-radius:999px;background:#ecfdf5;border:1px solid #86efac;color:#166534;font-size:.78rem;font-weight:700;width:fit-content}
+  .ik-w-badge.ik-show{display:inline-flex}
+  .ik-w-msg{font-size:.95rem;line-height:1.45;color:#475569;margin:0 0 14px}
+  .ik-w-input{width:100%;padding:12px 14px;border:2px solid #cbd5e1;border-radius:12px;font-size:1rem;font-weight:600;color:#0f172a;text-align:center;outline:none;font-family:inherit;background:#f8fafc}
+  .ik-w-input:focus{border-color:#4f46e5;background:#fff;box-shadow:0 0 0 3px rgba(79,70,229,.18)}
+  .ik-w-err{min-height:1.15em;margin:6px 0 10px;font-size:.82rem;font-weight:700;color:#dc2626}
+  .ik-w-btn{border:none;border-radius:12px;padding:11px 22px;font-size:.95rem;font-weight:800;cursor:pointer;font-family:inherit;background:linear-gradient(135deg,#4f46e5,#2563eb);color:#fff;width:100%;box-shadow:0 6px 16px rgba(79,70,229,.28);transition:transform .12s,filter .15s}
+  .ik-w-btn:hover{transform:translateY(-1px);filter:brightness(1.05)}
+</style>
+<div id="ik-welcome-overlay" class="ik-w-overlay ik-open" role="dialog" aria-modal="true" aria-labelledby="ik-w-title">
+  <div class="ik-w-card">
+    <div class="ik-w-icon">👋</div>
+    <h2 id="ik-w-title" class="ik-w-title">Bem-vindo(a)!</h2>
+    <div id="ik-w-badge" class="ik-w-badge">✓ Identificado pelo InfoKids</div>
+    <p id="ik-w-msg" class="ik-w-msg">Digite seu nome para começar a jogar:</p>
+    <input id="ik-w-input" class="ik-w-input" type="text" maxlength="60" placeholder="Seu nome completo" autocomplete="name">
+    <div id="ik-w-err" class="ik-w-err"></div>
+    <button id="ik-w-btn" type="button" class="ik-w-btn">Começar</button>
+  </div>
+</div>
+<script>
+(function(){
+  var ov=document.getElementById("ik-welcome-overlay");
+  var tEl=document.getElementById("ik-w-title");
+  var bEl=document.getElementById("ik-w-badge");
+  var mEl=document.getElementById("ik-w-msg");
+  var iEl=document.getElementById("ik-w-input");
+  var eEl=document.getElementById("ik-w-err");
+  var btn=document.getElementById("ik-w-btn");
+  var dt=(document.title||"").trim();
+  if(dt) tEl.textContent=dt;
+  window.__ikAlunoNome=window.__ikAlunoNome||"";
+  function aplicar(data){
+    if(data&&data.logado&&data.nome){
+      var n=String(data.nome).trim();
+      if(n){
+        window.__ikAlunoNome=n;
+        iEl.value=n;
+        bEl.classList.add("ik-show");
+        mEl.textContent="Confirme seu nome para começar:";
+        btn.textContent="Confirmar e começar";
+        eEl.textContent="";
+      }
+    }
+  }
+  function confirmar(){
+    var n=iEl.value.trim();
+    if(n.length<2){ eEl.textContent="Por favor, digite seu nome (pelo menos 2 letras)."; iEl.focus(); return; }
+    window.__ikAlunoNome=n;
+    eEl.textContent="";
+    ov.classList.remove("ik-open");
+    var disp=document.getElementById("playerNameDisplay")||document.getElementById("alunoNome");
+    if(disp && !disp.textContent.trim()) disp.textContent=n;
+    try{ if(typeof window.__ikAoConfirmarNome==="function") window.__ikAoConfirmarNome(n); }catch(err){}
+  }
+  btn.addEventListener("click",confirmar);
+  document.addEventListener("keydown",function(e){
+    if(!ov.classList.contains("ik-open")) return;
+    if(e.key==="Enter"){ e.preventDefault(); e.stopPropagation(); confirmar(); }
+    else if(document.activeElement===iEl){ e.stopPropagation(); }
+  },true);
+  window.addEventListener("message",function(ev){
+    var d=ev.data;
+    if(d&&d.tipo==="INFOKIDS_ALUNO_IDENTIFICADO") aplicar(d);
+  });
+  try{
+    var p=new URLSearchParams(window.location.search);
+    var un=p.get("aluno")||p.get("nome")||"";
+    if(un.trim()) aplicar({logado:true,nome:un.trim()});
+  }catch(err){}
+  try{
+    var dest=window.parent!==window?window.parent:window.opener;
+    if(dest) dest.postMessage({tipo:"INFOKIDS_PRONTO"},"*");
+  }catch(err){}
+  setTimeout(function(){ try{iEl.focus();}catch(err){} },120);
+})();
+</script>
+
+<!-- ================= ABA COMO JOGAR & BNCC (OFICIAL) ================= -->
+<style>
+  .ikg-fab{position:fixed;right:14px;bottom:14px;z-index:99980;display:inline-flex;align-items:center;gap:6px;padding:9px 14px;border:none;border-radius:999px;background:linear-gradient(135deg,#0f766e,#2563eb);color:#fff;font-family:"Segoe UI",Roboto,Arial,sans-serif;font-size:.82rem;font-weight:700;cursor:pointer;box-shadow:0 8px 20px rgba(15,23,42,.28);transition:transform .15s,filter .15s}
+  .ikg-fab:hover{transform:translateY(-2px);filter:brightness(1.06)}
+  .ikg-ov{position:fixed;inset:0;background:rgba(15,23,42,.72);backdrop-filter:blur(4px);-webkit-backdrop-filter:blur(4px);display:none;align-items:center;justify-content:center;padding:16px;z-index:100000;font-family:"Segoe UI",Roboto,Arial,sans-serif;box-sizing:border-box}
+  .ikg-ov.ik-open{display:flex}
+  .ikg-ov *{box-sizing:border-box}
+  .ikg-modal{background:#fff;color:#1e293b;width:100%;max-width:700px;max-height:88vh;border-radius:18px;border:3px solid #2563eb;box-shadow:0 24px 60px rgba(0,0,0,.38);display:flex;flex-direction:column;overflow:hidden}
+  .ikg-head{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:14px 18px;background:linear-gradient(135deg,#1d4ed8,#0f766e);color:#fff}
+  .ikg-head h2{margin:0;font-size:1.08rem;font-weight:800}
+  .ikg-close{background:rgba(255,255,255,.2);border:1px solid rgba(255,255,255,.35);color:#fff;border-radius:10px;padding:5px 11px;font-weight:800;cursor:pointer;font-size:.9rem}
+  .ikg-tabs{display:flex;gap:8px;padding:12px 18px 0;background:#f8fafc;border-bottom:1px solid #e2e8f0}
+  .ikg-tab{border:1px solid #cbd5e1;border-bottom:none;background:#e2e8f0;color:#334155;padding:9px 16px;border-radius:10px 10px 0 0;font-weight:700;font-size:.88rem;cursor:pointer}
+  .ikg-tab.active{background:#fff;color:#1d4ed8;border-color:#cbd5e1;position:relative;top:1px}
+  .ikg-body{padding:16px 18px;overflow-y:auto;line-height:1.55;font-size:.92rem}
+  .ikg-panel{display:none}
+  .ikg-panel.active{display:block}
+  .ikg-panel ul{margin:8px 0 0;padding-left:20px}
+  .ikg-panel li{margin:6px 0}
+  .ikg-note{margin:0 0 12px;padding:10px 12px;background:#eff6ff;border-left:4px solid #2563eb;border-radius:8px;font-size:.84rem;color:#1e3a8a}
+  .ikg-bncc-item{padding:10px 12px;border:1px solid #e2e8f0;border-left:4px solid #0f766e;border-radius:10px;background:#f8fafc;margin-bottom:10px}
+  .ikg-code-row{display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;margin-bottom:4px}
+  .ikg-code-row strong{color:#0f766e;font-size:.92rem}
+  .ikg-code-row span{font-size:.76rem;color:#475569;background:#e2e8f0;padding:2px 8px;border-radius:999px;font-weight:700}
+  .ikg-bncc-item p{margin:0;color:#1e293b;font-size:.88rem}
+</style>
+<button id="ikg-fab" type="button" class="ikg-fab" title="Abrir Como jogar e BNCC">💡 Como jogar &amp; BNCC</button>
+<div id="ikg-ov" class="ikg-ov" role="dialog" aria-modal="true" aria-labelledby="ikg-title">
+  <div class="ikg-modal">
+    <div class="ikg-head">
+      <h2 id="ikg-title">💡 Como jogar &amp; BNCC</h2>
+      <button id="ikg-close" type="button" class="ikg-close">Fechar ✕</button>
+    </div>
+    <div class="ikg-tabs" role="tablist">
+      <button type="button" class="ikg-tab active" data-ikg="como">🎮 Como jogar</button>
+      <button type="button" class="ikg-tab" data-ikg="bncc">📚 BNCC</button>
+    </div>
+    <div class="ikg-body">
+      <div class="ikg-panel active" id="ikg-panel-como">
+        <ul><li>Leia com atenção o texto da lenda brasileira do Boitatá apresentado na tela.</li><li>Responda aos desafios e perguntas sobre a narrativa e interpretação do texto.</li><li>Acompanhe o feedback, a pontuação e o histórico até finalizar toda a atividade.</li><li>No InfoKids, a conclusão só é registrada ao concluir todos os desafios da lenda.</li></ul>
+      </div>
+      <div class="ikg-panel" id="ikg-panel-bncc">
+        <p class="ikg-note">Códigos e descrições oficiais da <strong>Base Nacional Comum Curricular (BNCC — MEC)</strong> e do complemento de Computação (Parecer CNE/CEB nº 2/2022).</p>
+        <div class="ikg-bncc-item"><div class="ikg-code-row"><strong>EF15LP15</strong><span>1º ao 5º ano • Língua Portuguesa</span></div><p>Reconhecer que os textos literários fazem parte do mundo do imaginário e apresentam uma dimensão lúdica, de encantamento, valorizando-os, em sua diversidade cultural, como patrimônio artístico da humanidade.</p></div><div class="ikg-bncc-item"><div class="ikg-code-row"><strong>EF35LP26</strong><span>3º ao 5º ano • Língua Portuguesa</span></div><p>Ler e compreender, com certa autonomia, narrativas ficcionais que apresentem cenários e personagens, observando os elementos da estrutura narrativa: enredo, tempo, espaço, personagens, narrador e a construção do discurso indireto e discurso direto.</p></div><div class="ikg-bncc-item"><div class="ikg-code-row"><strong>EF35LP03</strong><span>3º ao 5º ano • Língua Portuguesa</span></div><p>Identificar a ideia central do texto, demonstrando compreensão global.</p></div><div class="ikg-bncc-item"><div class="ikg-code-row"><strong>EF35LP04</strong><span>3º ao 5º ano • Língua Portuguesa</span></div><p>Inferir informações implícitas nos textos lidos.</p></div><div class="ikg-bncc-item"><div class="ikg-code-row"><strong>EF04GE01</strong><span>4º ano • Geografia</span></div><p>Selecionar, em seus lugares de vivência e em suas histórias familiares e/ou da comunidade, elementos de distintas culturas (indígenas, afro-brasileiras, de outras regiões do país, latino-americanas, europeias, asiáticas etc.), valorizando o que é próprio em cada uma delas e sua contribuição para a formação da cultura local, regional e brasileira.</p></div>
+      </div>
+    </div>
+  </div>
+</div>
+<script>
+(function(){
+  var fab=document.getElementById("ikg-fab");
+  var ov=document.getElementById("ikg-ov");
+  var cls=document.getElementById("ikg-close");
+  var tabs=ov.querySelectorAll(".ikg-tab");
+  var pComo=document.getElementById("ikg-panel-como");
+  var pBncc=document.getElementById("ikg-panel-bncc");
+  function show(tab){
+    tabs.forEach(function(b){ b.classList.toggle("active", b.dataset.ikg===tab); });
+    pComo.classList.toggle("active", tab==="como");
+    pBncc.classList.toggle("active", tab==="bncc");
+  }
+  tabs.forEach(function(b){ b.addEventListener("click",function(){ show(b.dataset.ikg); }); });
+  fab.addEventListener("click",function(){ ov.classList.add("ik-open"); });
+  cls.addEventListener("click",function(){ ov.classList.remove("ik-open"); });
+  ov.addEventListener("click",function(e){ if(e.target===ov) ov.classList.remove("ik-open"); });
+  document.addEventListener("keydown",function(e){ if(e.key==="Escape"&&ov.classList.contains("ik-open")){ e.preventDefault(); e.stopPropagation(); ov.classList.remove("ik-open"); } },true);
+})();
+</script>
+
 </body>
 </html>
