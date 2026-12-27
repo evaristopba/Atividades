@@ -575,8 +575,217 @@
             border: 2px solid var(--accent-orange);
         }
     </style>
-</head>
+<script src="/_aistudio-iframe.js?v=b4dec409"></script></head>
 <body>
+
+<!-- ================= MODAIS PRÓPRIOS & IDENTIFICAÇÃO INFOKIDS ================= -->
+<style>
+  .ik-overlay{position:fixed;inset:0;background:rgba(15,23,42,.72);backdrop-filter:blur(5px);-webkit-backdrop-filter:blur(5px);display:none;align-items:center;justify-content:center;padding:16px;z-index:99999;font-family:"Segoe UI",Roboto,Arial,sans-serif;box-sizing:border-box}
+  .ik-overlay.ik-open{display:flex}
+  .ik-overlay *{box-sizing:border-box}
+  .ik-card{background:#fff;color:#1e293b;width:100%;max-width:420px;border-radius:20px;padding:24px 22px;box-shadow:0 24px 60px rgba(0,0,0,.35);border:3px solid #4f46e5;text-align:center;animation:ikPop .22s ease-out}
+  @keyframes ikPop{from{opacity:0;transform:scale(.92) translateY(10px)}to{opacity:1;transform:scale(1) translateY(0)}}
+  .ik-icon{font-size:2.4rem;line-height:1;margin-bottom:8px}
+  .ik-title{font-size:1.25rem;font-weight:800;color:#312e81;margin:0 0 8px}
+  .ik-msg{font-size:.95rem;line-height:1.45;color:#475569;margin:0 0 14px;white-space:pre-line}
+  .ik-badge{display:none;align-items:center;justify-content:center;gap:6px;margin:0 auto 12px;padding:5px 12px;border-radius:999px;background:#ecfdf5;border:1px solid #86efac;color:#166534;font-size:.78rem;font-weight:700;width:fit-content}
+  .ik-badge.ik-show{display:inline-flex}
+  .ik-input{width:100%;padding:12px 14px;border:2px solid #cbd5e1;border-radius:12px;font-size:1rem;font-weight:600;color:#0f172a;text-align:center;outline:none;transition:border-color .15s,box-shadow .15s;font-family:inherit;background:#f8fafc}
+  .ik-input:focus{border-color:#4f46e5;background:#fff;box-shadow:0 0 0 3px rgba(79,70,229,.18)}
+  .ik-error{min-height:1.15em;margin:6px 0 10px;font-size:.82rem;font-weight:700;color:#dc2626}
+  .ik-actions{display:flex;gap:10px;justify-content:center;flex-wrap:wrap;margin-top:8px}
+  .ik-btn{border:none;border-radius:12px;padding:11px 22px;font-size:.95rem;font-weight:800;cursor:pointer;transition:transform .12s,filter .15s;font-family:inherit}
+  .ik-btn:hover{transform:translateY(-1px);filter:brightness(1.05)}
+  .ik-btn:active{transform:scale(.97)}
+  .ik-btn-primary{background:linear-gradient(135deg,#4f46e5,#2563eb);color:#fff;flex:1;min-width:130px;box-shadow:0 6px 16px rgba(79,70,229,.28)}
+  .ik-btn-cancel{background:#e2e8f0;color:#334155;flex:1;min-width:110px}
+</style>
+<div id="ik-welcome-overlay" class="ik-overlay ik-open" role="dialog" aria-modal="true" aria-labelledby="ik-welcome-title">
+  <div class="ik-card">
+    <div class="ik-icon">👋</div>
+    <h2 id="ik-welcome-title" class="ik-title">Bem-vindo(a)!</h2>
+    <div id="ik-welcome-badge" class="ik-badge">✓ Identificado pelo InfoKids</div>
+    <p id="ik-welcome-msg" class="ik-msg">Digite seu nome para começar a jogar:</p>
+    <input id="ik-welcome-input" class="ik-input" type="text" maxlength="60" placeholder="Seu nome completo" autocomplete="name">
+    <div id="ik-welcome-error" class="ik-error"></div>
+    <div class="ik-actions">
+      <button id="ik-welcome-btn" type="button" class="ik-btn ik-btn-primary">Começar</button>
+    </div>
+  </div>
+</div>
+<div id="ik-dialog-overlay" class="ik-overlay" role="dialog" aria-modal="true" aria-labelledby="ik-dialog-title">
+  <div class="ik-card">
+    <h2 id="ik-dialog-title" class="ik-title">Aviso</h2>
+    <p id="ik-dialog-msg" class="ik-msg"></p>
+    <input id="ik-dialog-input" class="ik-input" type="text" maxlength="80" style="display:none;margin-bottom:10px">
+    <div class="ik-actions">
+      <button id="ik-dialog-cancel" type="button" class="ik-btn ik-btn-cancel" style="display:none">Cancelar</button>
+      <button id="ik-dialog-ok" type="button" class="ik-btn ik-btn-primary">OK</button>
+    </div>
+  </div>
+</div>
+<script>
+(function(){
+  const wOverlay = document.getElementById("ik-welcome-overlay");
+  const wTitle = document.getElementById("ik-welcome-title");
+  const wBadge = document.getElementById("ik-welcome-badge");
+  const wMsg = document.getElementById("ik-welcome-msg");
+  const wInput = document.getElementById("ik-welcome-input");
+  const wErr = document.getElementById("ik-welcome-error");
+  const wBtn = document.getElementById("ik-welcome-btn");
+
+  const dOverlay = document.getElementById("ik-dialog-overlay");
+  const dTitle = document.getElementById("ik-dialog-title");
+  const dMsg = document.getElementById("ik-dialog-msg");
+  const dInput = document.getElementById("ik-dialog-input");
+  const dCancel = document.getElementById("ik-dialog-cancel");
+  const dOk = document.getElementById("ik-dialog-ok");
+
+  let dialogOnOk = null;
+  let dialogOnCancel = null;
+  let dialogMode = "alert";
+  let dialogEscEnabled = true;
+
+  function setWelcomeTitle(){
+    const t = (document.title || "").replace(/^[\p{Emoji}\s]+/u, "").trim();
+    wTitle.textContent = t ? t : "Bem-vindo(a)!";
+  }
+  setWelcomeTitle();
+
+  function confirmarNome(){
+    const nome = wInput.value.trim();
+    if (nome.length < 2){
+      wErr.textContent = "Por favor, digite seu nome (pelo menos 2 letras).";
+      wInput.focus();
+      return;
+    }
+    wErr.textContent = "";
+    wOverlay.classList.remove("ik-open");
+    if (typeof window.__ikAoConfirmarNome === "function"){
+      window.__ikAoConfirmarNome(nome);
+    }
+  }
+
+  wBtn.addEventListener("click", confirmarNome);
+  wInput.addEventListener("keydown", function(e){
+    if (e.key === "Enter"){ e.preventDefault(); confirmarNome(); }
+  });
+  setTimeout(function(){ try { wInput.focus(); } catch(e){} }, 120);
+
+  window.__ikAplicarAluno = function(data){
+    if (data && data.logado && data.nome){
+      const nome = String(data.nome).trim();
+      if (nome){
+        wInput.value = nome;
+        wBadge.classList.add("ik-show");
+        wMsg.textContent = "Confirme seu nome para começar:";
+        wBtn.textContent = "Confirmar e começar";
+        wErr.textContent = "";
+        return;
+      }
+    }
+    wBadge.classList.remove("ik-show");
+    wMsg.textContent = "Digite seu nome para começar a jogar:";
+    wBtn.textContent = "Começar";
+  };
+
+  window.__ikAbrirBoasVindas = function(nomeAtual){
+    wInput.value = nomeAtual || "";
+    if (!nomeAtual){
+      wBadge.classList.remove("ik-show");
+      wMsg.textContent = "Digite seu nome para começar a jogar:";
+      wBtn.textContent = "Começar";
+    }
+    wErr.textContent = "";
+    wOverlay.classList.add("ik-open");
+    setTimeout(function(){ try { wInput.focus(); } catch(e){} }, 80);
+  };
+
+  function fecharDialog(){
+    dOverlay.classList.remove("ik-open");
+    dInput.style.display = "none";
+    dCancel.style.display = "none";
+    dialogOnOk = null;
+    dialogOnCancel = null;
+  }
+
+  dOk.addEventListener("click", function(){
+    const cb = dialogOnOk;
+    const val = dInput.value;
+    const mode = dialogMode;
+    fecharDialog();
+    if (typeof cb === "function") cb(mode === "prompt" ? val : true);
+  });
+
+  dCancel.addEventListener("click", function(){
+    const cb = dialogOnCancel;
+    fecharDialog();
+    if (typeof cb === "function") cb();
+  });
+
+  dInput.addEventListener("keydown", function(e){
+    if (e.key === "Enter" && dialogMode === "prompt"){
+      e.preventDefault();
+      dOk.click();
+    }
+  });
+
+  document.addEventListener("keydown", function(e){
+    if (e.key === "Escape" && dOverlay.classList.contains("ik-open") && dialogEscEnabled){
+      const cb = dialogOnCancel;
+      fecharDialog();
+      if (typeof cb === "function") cb();
+    }
+  });
+
+  window.ikAlert = function(msg, titulo){
+    dialogMode = "alert";
+    dialogEscEnabled = true;
+    dTitle.textContent = titulo || "Aviso";
+    dMsg.textContent = String(msg || "");
+    dInput.style.display = "none";
+    dCancel.style.display = "none";
+    dOk.textContent = "OK";
+    dialogOnOk = null;
+    dialogOnCancel = null;
+    dOverlay.classList.add("ik-open");
+    setTimeout(function(){ try { dOk.focus(); } catch(e){} }, 60);
+  };
+
+  window.ikConfirm = function(msg, onConfirm, titulo, onCancel){
+    dialogMode = "confirm";
+    dialogEscEnabled = true;
+    dTitle.textContent = titulo || "Confirmar";
+    dMsg.textContent = String(msg || "");
+    dInput.style.display = "none";
+    dCancel.style.display = "inline-flex";
+    dCancel.textContent = "Cancelar";
+    dOk.textContent = "Confirmar";
+    dialogOnOk = onConfirm || null;
+    dialogOnCancel = onCancel || null;
+    dOverlay.classList.add("ik-open");
+    setTimeout(function(){ try { dOk.focus(); } catch(e){} }, 60);
+  };
+
+  window.ikPrompt = function(msg, valorInicial, onConfirm, titulo){
+    dialogMode = "prompt";
+    dialogEscEnabled = true;
+    dTitle.textContent = titulo || "Informar";
+    dMsg.textContent = String(msg || "");
+    dInput.style.display = "block";
+    dInput.value = valorInicial == null ? "" : String(valorInicial);
+    dCancel.style.display = "inline-flex";
+    dCancel.textContent = "Cancelar";
+    dOk.textContent = "OK";
+    dialogOnOk = onConfirm || null;
+    dialogOnCancel = null;
+    dOverlay.classList.add("ik-open");
+    setTimeout(function(){ try { dInput.focus(); dInput.select(); } catch(e){} }, 60);
+  };
+})();
+</script>
+
+
     <div class="main-container" id="gameContainer">
         <!-- CABEÇALHO COMPACTO -->
         <header class="game-header">
@@ -607,6 +816,7 @@
             <button class="control-button" style="background: var(--accent-orange);" onclick="AuthSystem.openLoginModal()">
                 🔐 Professor
             </button>
+            <button type="button" class="control-button ikinfo-trigger-seq" style="background: #6f42c1; border-radius: 8px;" onclick="window.ikInfoOpen_seq('jogar')">📖 Como jogar &amp; BNCC</button>
         </div>
 
         <!-- PAINEL DO PROFESSOR -->
@@ -734,6 +944,35 @@
     <div class="feedback-message" id="feedback"></div>
 
     <script>
+        // ================= INTEGRAÇÃO PORTAL INFOKIDS =================
+        let infoKidsAlunoNome = "";
+        let infoKidsConclusaoEnviada = false;
+
+        function iniciarIntegracaoInfoKids(aoReceberAluno) {
+            const destino = window.parent !== window ? window.parent : window.opener;
+            window.addEventListener("message", (event) => {
+                const data = event.data;
+                if (data?.tipo === "INFOKIDS_ALUNO_IDENTIFICADO") {
+                    aoReceberAluno(data);
+                }
+            });
+            if (destino) {
+                destino.postMessage({ tipo: "INFOKIDS_PRONTO" }, "*");
+            }
+        }
+
+        function avisarInfoKidsConclusao(detalhes = {}) {
+            const payload = {
+                tipo: "INFOKIDS_ATIVIDADE_CONCLUIDA",
+                concluido: true,
+                ...detalhes,
+            };
+            const destino = window.parent !== window ? window.parent : window.opener;
+            if (destino) {
+                destino.postMessage(payload, "*");
+            }
+        }
+
         // ================= SISTEMA DE AUTENTICAÇÃO DOCENTE =================
         const AuthSystem = {
             professorAutenticado: false,
@@ -1202,15 +1441,19 @@
                     updateUI();
                 } else {
                     showFeedback('🥇 PARABÉNS! Você completou tudo!', 'success');
+                    if (!infoKidsConclusaoEnviada) {
+                        infoKidsConclusaoEnviada = true;
+                        avisarInfoKidsConclusao({ nome: infoKidsAlunoNome, vencedor: true });
+                    }
                 }
             }
         }
 
         function resetCurrentScreen() {
-            if (confirm('🔄 Reiniciar esta tela?')) {
+            ikConfirm('🔄 Reiniciar esta tela?', () => {
                 generateScreen();
                 updateUI();
-            }
+            });
         }
 
         function handleLevelClick(level) {
@@ -1280,22 +1523,23 @@
 
         function teacherSummary() {
             if (!AuthSystem.verificarAcesso()) return;
-            alert(`📊 RESUMO\nNível: ${GameState.currentLevel}\nPontos: ${GameState.totalScore}\nAcertos: ${GameState.totalCorrect}\nErros: ${GameState.errors}\nCombo: ${GameState.currentStreak}`);
+            ikAlert(`Nível: ${GameState.currentLevel}\nPontos: ${GameState.totalScore}\nAcertos: ${GameState.totalCorrect}\nErros: ${GameState.errors}\nCombo: ${GameState.currentStreak}`, '📊 RESUMO');
         }
 
         function teacherReset() {
             if (!AuthSystem.verificarAcesso()) return;
-            if (confirm('Resetar todo progresso?')) {
+            ikConfirm('Resetar todo progresso?', () => {
                 GameState.totalScore = 0;
                 GameState.totalCorrect = 0;
                 GameState.errors = 0;
                 GameState.completedLevels = new Set();
                 GameState.currentLevel = 1;
                 GameState.currentScreen = 1;
+                infoKidsConclusaoEnviada = false;
                 generateScreen();
                 updateUI();
                 showFeedback('🗑️ Progresso resetado!', 'success');
-            }
+            });
         }
 
         function createConfetti() {
@@ -1308,6 +1552,13 @@
         }
 
         window.onload = function() {
+            window.__ikAoConfirmarNome = (nome) => { infoKidsAlunoNome = nome; };
+            iniciarIntegracaoInfoKids((data) => {
+                if (data?.logado && data.nome) {
+                    infoKidsAlunoNome = data.nome;
+                }
+                if (typeof window.__ikAplicarAluno === "function") window.__ikAplicarAluno(data);
+            });
             generateScreen();
             updateUI();
         };
@@ -1319,5 +1570,251 @@
             }
         };
     </script>
+
+<!-- ================= MODAL COMO JOGAR & BNCC (seq) ================= -->
+<style>
+  .ikinfo-trigger-seq{
+    display:inline-flex;align-items:center;justify-content:center;gap:6px;
+    background:#6f42c1;color:#ffffff;border:none;
+    border-radius:999px;padding:8px 14px;font-size:.86rem;font-weight:700;
+    cursor:pointer;box-shadow:0 3px 10px rgba(0,0,0,.18);
+    transition:transform .15s,filter .15s;font-family:inherit;line-height:1.1;
+    white-space:nowrap;
+  }
+  .ikinfo-trigger-seq:hover{transform:translateY(-1px);filter:brightness(1.06);}
+  .ikinfo-trigger-seq:active{transform:scale(.97);}
+  .ikinfo-overlay{
+    position:fixed;inset:0;background:rgba(15,23,42,.72);
+    backdrop-filter:blur(4px);-webkit-backdrop-filter:blur(4px);
+    display:none;align-items:center;justify-content:center;padding:16px;
+    z-index:99990;font-family:"Segoe UI",Roboto,Arial,sans-serif;box-sizing:border-box;
+  }
+  .ikinfo-overlay.open{display:flex;}
+  .ikinfo-overlay *{box-sizing:border-box;}
+  .ikinfo-modal{
+    background:#ffffff;color:#1e293b;width:100%;max-width:720px;max-height:90vh;
+    border-radius:20px;border:3px solid #4a6bff;
+    box-shadow:0 24px 60px rgba(0,0,0,.38);
+    display:flex;flex-direction:column;overflow:hidden;
+    animation:ikinfoPop .2s ease-out;text-align:left;
+  }
+  @keyframes ikinfoPop{
+    from{opacity:0;transform:scale(.94) translateY(8px);}
+    to{opacity:1;transform:scale(1) translateY(0);}
+  }
+  .ikinfo-head{
+    background:linear-gradient(135deg,#4a6bff,#2575fc);
+    color:#fff;padding:14px 18px;display:flex;align-items:center;justify-content:space-between;gap:12px;
+  }
+  .ikinfo-head h2{margin:0;font-size:1.15rem;font-weight:800;line-height:1.25;color:#fff;}
+  .ikinfo-close-x{
+    background:rgba(255,255,255,.22);color:#fff;border:none;width:34px;height:34px;
+    border-radius:50%;font-size:1.2rem;font-weight:700;cursor:pointer;line-height:1;
+    display:flex;align-items:center;justify-content:center;flex-shrink:0;
+  }
+  .ikinfo-close-x:hover{background:rgba(255,255,255,.35);}
+  .ikinfo-tabs{
+    display:flex;gap:6px;padding:10px 16px 0;background:#f8fafc;border-bottom:2px solid #e2e8f0;
+  }
+  .ikinfo-tab{
+    flex:1;border:none;background:transparent;color:#475569;
+    padding:10px 12px;font-size:.92rem;font-weight:800;cursor:pointer;
+    border-radius:12px 12px 0 0;border-bottom:3px solid transparent;
+    transition:background .15s,color .15s;font-family:inherit;
+  }
+  .ikinfo-tab:hover{background:#eef2ff;color:#2575fc;}
+  .ikinfo-tab.active{
+    background:#fff;color:#2575fc;border-bottom-color:#4a6bff;
+    box-shadow:0 -2px 8px rgba(0,0,0,.04);
+  }
+  .ikinfo-body{
+    padding:16px 18px;overflow-y:auto;font-size:.9rem;line-height:1.5;color:#334155;
+  }
+  .ikinfo-pane{display:none;}
+  .ikinfo-pane.active{display:block;}
+  .ikinfo-step{
+    display:flex;gap:10px;align-items:flex-start;
+    background:#eef2ff;border:1px solid #e2e8f0;border-left:4px solid #4a6bff;
+    border-radius:12px;padding:10px 12px;margin-bottom:9px;
+  }
+  .ikinfo-step-ico{font-size:1.35rem;line-height:1.1;flex-shrink:0;}
+  .ikinfo-step strong{display:block;color:#0f172a;font-size:.92rem;margin-bottom:2px;}
+  .ikinfo-tip{
+    background:#fef9c3;border:1px solid #fde047;color:#713f12;
+    border-radius:12px;padding:10px 12px;margin-top:10px;font-size:.86rem;
+  }
+  .ikinfo-grid{
+    display:grid;grid-template-columns:repeat(auto-fit,minmax(145px,1fr));gap:8px;margin:10px 0;
+  }
+  .ikinfo-mini{
+    background:#f8fafc;border:1px solid #e2e8f0;border-radius:10px;padding:8px 10px;font-size:.82rem;
+  }
+  .ikinfo-mini b{display:block;color:#2575fc;margin-bottom:2px;}
+  .ikinfo-bncc-intro{
+    background:#eef2ff;border-radius:12px;padding:10px 12px;margin-bottom:12px;
+    font-size:.85rem;color:#334155;border:1px solid #e2e8f0;
+  }
+  .ikinfo-hab{
+    background:#f8fafc;border:1px solid #e2e8f0;border-left:4px solid #4a6bff;
+    border-radius:12px;padding:10px 12px;margin-bottom:9px;
+  }
+  .ikinfo-hab-top{display:flex;flex-wrap:wrap;align-items:center;gap:6px;margin-bottom:4px;}
+  .ikinfo-code{
+    background:#4a6bff;color:#fff;font-weight:800;font-size:.8rem;
+    padding:2px 8px;border-radius:6px;letter-spacing:.3px;
+  }
+  .ikinfo-year{
+    background:#e2e8f0;color:#1e293b;font-weight:700;font-size:.76rem;
+    padding:2px 7px;border-radius:6px;
+  }
+  .ikinfo-unit{
+    background:#fff;border:1px solid #cbd5e1;color:#475569;font-weight:600;
+    font-size:.74rem;padding:1px 7px;border-radius:6px;
+  }
+  .ikinfo-desc{margin:4px 0;color:#0f172a;font-size:.87rem;font-style:italic;}
+  .ikinfo-note{margin-top:3px;color:#475569;font-size:.8rem;}
+  .ikinfo-foot{
+    padding:10px 18px;border-top:1px solid #e2e8f0;background:#f8fafc;
+    display:flex;justify-content:flex-end;
+  }
+  .ikinfo-btn-close{
+    background:linear-gradient(135deg,#4a6bff,#2575fc);color:#fff;
+    border:none;border-radius:10px;padding:9px 20px;font-size:.9rem;font-weight:800;
+    cursor:pointer;font-family:inherit;
+  }
+  .ikinfo-btn-close:hover{filter:brightness(1.06);}
+  .ikinfo-source{font-size:.74rem;color:#64748b;margin-top:8px;}
+</style>
+<div id="ikinfo-overlay-seq" class="ikinfo-overlay" role="dialog" aria-modal="true" aria-labelledby="ikinfo-title-seq">
+  <div class="ikinfo-modal">
+    <div class="ikinfo-head">
+      <h2 id="ikinfo-title-seq">Sequências Numéricas — Como jogar & BNCC</h2>
+      <button type="button" class="ikinfo-close-x" onclick="window.ikInfoClose_seq()" aria-label="Fechar">×</button>
+    </div>
+    <div class="ikinfo-tabs" role="tablist">
+      <button type="button" class="ikinfo-tab active" role="tab" onclick="window.ikInfoTab_seq(this, 'jogar')">🎮 Como jogar</button>
+      <button type="button" class="ikinfo-tab" role="tab" onclick="window.ikInfoTab_seq(this, 'bncc')">📚 BNCC</button>
+    </div>
+    <div class="ikinfo-body">
+      <div id="ikinfo-pane-jogar-seq" class="ikinfo-pane active">
+      <div class="ikinfo-step">
+        <span class="ikinfo-step-ico">🎯</span>
+        <div><strong>Objetivo do jogo</strong><span>Descubra o padrão lógico de cada sequência numérica e complete os espaços vazios arrastando os números disponíveis.</span></div>
+      </div>
+      <div class="ikinfo-step">
+        <span class="ikinfo-step-ico">🧩</span>
+        <div><strong>Regra de ouro</strong><span>Cada bloco de número resolve <b>apenas UM desafio</b> na tela! Use a lógica antes de soltar.</span></div>
+      </div>
+      <div class="ikinfo-step">
+        <span class="ikinfo-step-ico">🔄</span>
+        <div><strong>Trocar ou corrigir</strong><span>Para mover um número já encaixado, clique no espaço preenchido para devolvê-lo ao banco e tente novamente.</span></div>
+      </div>
+      <div class="ikinfo-step">
+        <span class="ikinfo-step-ico">🏆</span>
+        <div><strong>4 Níveis × 8 Telas (4 desafios por tela)</strong><span>Progrida pelos níveis com pontuação crescente por tela concluída:</span></div>
+      </div><div class="ikinfo-grid">
+            <div class="ikinfo-mini"><b>Nível 1 — Iniciante</b>Até 50 • passo 1 a 5 • 100 pts/tela</div>
+            <div class="ikinfo-mini"><b>Nível 2 — Intermediário</b>Até 100 • passo 2 a 10 • 120 pts/tela</div>
+            <div class="ikinfo-mini"><b>Nível 3 — Avançado</b>Até 200 • passo 3 a 15 • 140 pts/tela</div>
+            <div class="ikinfo-mini"><b>Nível 4 — Especialista</b>Até 500 • passo 5 a 25 • 160 pts/tela</div>
+          </div>
+      <div class="ikinfo-step">
+        <span class="ikinfo-step-ico">✨</span>
+        <div><strong>Código de progresso e área docente</strong><span>Você pode usar <b>Gerar Código</b> para salvar seu avanço, <b>Restaurar</b> para continuar depois e o painel <b>Professor</b> para acompanhamento.</span></div>
+      </div><div class="ikinfo-tip">🏁 <b>Conclusão no InfoKids:</b> a atividade só é contabilizada como concluída quando você finaliza com sucesso todos os <b>4 níveis (8 telas em cada)</b>.</div></div>
+      <div id="ikinfo-pane-bncc-seq" class="ikinfo-pane"><div class="ikinfo-bncc-intro"><b>Componente:</b> Matemática • <b>Etapa:</b> Ensino Fundamental (Anos Iniciais) • <b>Foco:</b> reconhecimento de regularidades, padrões recursivos e múltiplos em sequências numéricas.</div>
+      <div class="ikinfo-hab">
+        <div class="ikinfo-hab-top">
+          <span class="ikinfo-code">EF01MA10</span>
+          <span class="ikinfo-year">1º ano (apoio)</span>
+          <span class="ikinfo-unit">Álgebra</span>
+        </div>
+        <div class="ikinfo-desc">"Descrever, após o reconhecimento e a explicitação de um padrão (ou regularidade), os elementos ausentes em sequências recursivas de números naturais, objetos ou figuras."</div>
+        <div class="ikinfo-note">→ Base introdutória para identificar o termo ausente em sequências simples.</div>
+      </div>
+      <div class="ikinfo-hab">
+        <div class="ikinfo-hab-top">
+          <span class="ikinfo-code">EF02MA09</span>
+          <span class="ikinfo-year">2º ano</span>
+          <span class="ikinfo-unit">Álgebra</span>
+        </div>
+        <div class="ikinfo-desc">"Construir sequências de números naturais em ordem crescente ou decrescente a partir de um número qualquer, utilizando uma regularidade estabelecida."</div>
+        <div class="ikinfo-note">→ Trabalhada no Nível 1 com sequências crescentes/decrescentes a partir de números variados.</div>
+      </div>
+      <div class="ikinfo-hab">
+        <div class="ikinfo-hab-top">
+          <span class="ikinfo-code">EF02MA10</span>
+          <span class="ikinfo-year">2º ano</span>
+          <span class="ikinfo-unit">Álgebra</span>
+        </div>
+        <div class="ikinfo-desc">"Descrever um padrão (ou regularidade) de sequências repetitivas e de sequências recursivas, por meio de palavras, símbolos ou desenhos."</div>
+        <div class="ikinfo-note">→ Apoiando a observação da regra de formação (passo) nos Níveis 1 e 2.</div>
+      </div>
+      <div class="ikinfo-hab">
+        <div class="ikinfo-hab-top">
+          <span class="ikinfo-code">EF02MA11</span>
+          <span class="ikinfo-year">2º ano</span>
+          <span class="ikinfo-unit">Álgebra</span>
+        </div>
+        <div class="ikinfo-desc">"Descrever os elementos ausentes em sequências repetitivas e em sequências recursivas de números naturais, objetos ou figuras."</div>
+        <div class="ikinfo-note">→ Aplicada diretamente ao completar os espaços vazios de cada desafio.</div>
+      </div>
+      <div class="ikinfo-hab">
+        <div class="ikinfo-hab-top">
+          <span class="ikinfo-code">EF03MA10</span>
+          <span class="ikinfo-year">3º ano</span>
+          <span class="ikinfo-unit">Álgebra</span>
+        </div>
+        <div class="ikinfo-desc">"Identificar regularidades em sequências ordenadas de números naturais, resultantes da realização de adições ou subtrações sucessivas, por um mesmo número, descrever uma regra de formação da sequência e determinar elementos faltantes ou seguintes."</div>
+        <div class="ikinfo-note">→ Alinhamento pleno nos Níveis 2 e 3 (passos constantes de 2 a 15).</div>
+      </div>
+      <div class="ikinfo-hab">
+        <div class="ikinfo-hab-top">
+          <span class="ikinfo-code">EF04MA11</span>
+          <span class="ikinfo-year">4º ano</span>
+          <span class="ikinfo-unit">Álgebra</span>
+        </div>
+        <div class="ikinfo-desc">"Identificar regularidades em sequências numéricas compostas por múltiplos de um número natural."</div>
+        <div class="ikinfo-note">→ Explorada nos Níveis 3 e 4 com sequências até 500 e passos maiores (até 25).</div>
+      </div><div class="ikinfo-source">Fonte: Base Nacional Comum Curricular (BNCC) — Matemática, Ensino Fundamental (Anos Iniciais), MEC.</div></div>
+    </div>
+    <div class="ikinfo-foot">
+      <button type="button" class="ikinfo-btn-close" onclick="window.ikInfoClose_seq()">Entendi, vamos jogar!</button>
+    </div>
+  </div>
+</div>
+<script>
+  window.ikInfoOpen_seq = function(tab){
+    var ov = document.getElementById('ikinfo-overlay-seq');
+    if (!ov) return;
+    ov.classList.add('open');
+    var target = tab === 'bncc' ? 'bncc' : 'jogar';
+    var btns = ov.querySelectorAll('.ikinfo-tab');
+    btns.forEach(function(b, i){
+      b.classList.toggle('active', (target === 'jogar' && i === 0) || (target === 'bncc' && i === 1));
+    });
+    ov.querySelector('#ikinfo-pane-jogar-seq').classList.toggle('active', target === 'jogar');
+    ov.querySelector('#ikinfo-pane-bncc-seq').classList.toggle('active', target === 'bncc');
+  };
+  window.ikInfoClose_seq = function(){
+    var ov = document.getElementById('ikinfo-overlay-seq');
+    if (ov) ov.classList.remove('open');
+  };
+  window.ikInfoTab_seq = function(btn, which){
+    var ov = document.getElementById('ikinfo-overlay-seq');
+    if (!ov) return;
+    ov.querySelectorAll('.ikinfo-tab').forEach(function(b){ b.classList.remove('active'); });
+    btn.classList.add('active');
+    ov.querySelector('#ikinfo-pane-jogar-seq').classList.toggle('active', which === 'jogar');
+    ov.querySelector('#ikinfo-pane-bncc-seq').classList.toggle('active', which === 'bncc');
+  };
+  (function(){
+    var ov = document.getElementById('ikinfo-overlay-seq');
+    if (ov) ov.addEventListener('click', function(e){ if (e.target === ov) window.ikInfoClose_seq(); });
+    document.addEventListener('keydown', function(e){ if (e.key === 'Escape') window.ikInfoClose_seq(); });
+  })();
+</script>
+<!-- ================= FIM MODAL COMO JOGAR & BNCC (seq) ================= -->
+
 </body>
 </html>

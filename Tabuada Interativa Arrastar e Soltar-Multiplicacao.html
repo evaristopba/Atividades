@@ -66,15 +66,224 @@
         #continue-tabuada-button, #reset-all-tabuadas-button { background-color: var(--primary); color: white; }
         @media (max-width: 480px) { body { padding: 10px; } header h1 { font-size: 1.6em; } .problems-grid { grid-template-columns: repeat(2, 1fr); } .draggable-numbers-pool { grid-template-columns: repeat(5, 1fr); } .report-button { position: static; margin-top: 10px; } header { padding-bottom: 10px;} }
     </style>
-</head>
+<script src="/_aistudio-iframe.js?v=b4dec409"></script></head>
 <body>
+
+<!-- ================= MODAIS PRÓPRIOS & IDENTIFICAÇÃO INFOKIDS ================= -->
+<style>
+  .ik-overlay{position:fixed;inset:0;background:rgba(15,23,42,.72);backdrop-filter:blur(5px);-webkit-backdrop-filter:blur(5px);display:none;align-items:center;justify-content:center;padding:16px;z-index:99999;font-family:"Segoe UI",Roboto,Arial,sans-serif;box-sizing:border-box}
+  .ik-overlay.ik-open{display:flex}
+  .ik-overlay *{box-sizing:border-box}
+  .ik-card{background:#fff;color:#1e293b;width:100%;max-width:420px;border-radius:20px;padding:24px 22px;box-shadow:0 24px 60px rgba(0,0,0,.35);border:3px solid #4f46e5;text-align:center;animation:ikPop .22s ease-out}
+  @keyframes ikPop{from{opacity:0;transform:scale(.92) translateY(10px)}to{opacity:1;transform:scale(1) translateY(0)}}
+  .ik-icon{font-size:2.4rem;line-height:1;margin-bottom:8px}
+  .ik-title{font-size:1.25rem;font-weight:800;color:#312e81;margin:0 0 8px}
+  .ik-msg{font-size:.95rem;line-height:1.45;color:#475569;margin:0 0 14px;white-space:pre-line}
+  .ik-badge{display:none;align-items:center;justify-content:center;gap:6px;margin:0 auto 12px;padding:5px 12px;border-radius:999px;background:#ecfdf5;border:1px solid #86efac;color:#166534;font-size:.78rem;font-weight:700;width:fit-content}
+  .ik-badge.ik-show{display:inline-flex}
+  .ik-input{width:100%;padding:12px 14px;border:2px solid #cbd5e1;border-radius:12px;font-size:1rem;font-weight:600;color:#0f172a;text-align:center;outline:none;transition:border-color .15s,box-shadow .15s;font-family:inherit;background:#f8fafc}
+  .ik-input:focus{border-color:#4f46e5;background:#fff;box-shadow:0 0 0 3px rgba(79,70,229,.18)}
+  .ik-error{min-height:1.15em;margin:6px 0 10px;font-size:.82rem;font-weight:700;color:#dc2626}
+  .ik-actions{display:flex;gap:10px;justify-content:center;flex-wrap:wrap;margin-top:8px}
+  .ik-btn{border:none;border-radius:12px;padding:11px 22px;font-size:.95rem;font-weight:800;cursor:pointer;transition:transform .12s,filter .15s;font-family:inherit}
+  .ik-btn:hover{transform:translateY(-1px);filter:brightness(1.05)}
+  .ik-btn:active{transform:scale(.97)}
+  .ik-btn-primary{background:linear-gradient(135deg,#4f46e5,#2563eb);color:#fff;flex:1;min-width:130px;box-shadow:0 6px 16px rgba(79,70,229,.28)}
+  .ik-btn-cancel{background:#e2e8f0;color:#334155;flex:1;min-width:110px}
+</style>
+<div id="ik-welcome-overlay" class="ik-overlay ik-open" role="dialog" aria-modal="true" aria-labelledby="ik-welcome-title">
+  <div class="ik-card">
+    <div class="ik-icon">👋</div>
+    <h2 id="ik-welcome-title" class="ik-title">Bem-vindo(a)!</h2>
+    <div id="ik-welcome-badge" class="ik-badge">✓ Identificado pelo InfoKids</div>
+    <p id="ik-welcome-msg" class="ik-msg">Digite seu nome para começar a jogar:</p>
+    <input id="ik-welcome-input" class="ik-input" type="text" maxlength="60" placeholder="Seu nome completo" autocomplete="name">
+    <div id="ik-welcome-error" class="ik-error"></div>
+    <div class="ik-actions">
+      <button id="ik-welcome-btn" type="button" class="ik-btn ik-btn-primary">Começar</button>
+    </div>
+  </div>
+</div>
+<div id="ik-dialog-overlay" class="ik-overlay" role="dialog" aria-modal="true" aria-labelledby="ik-dialog-title">
+  <div class="ik-card">
+    <h2 id="ik-dialog-title" class="ik-title">Aviso</h2>
+    <p id="ik-dialog-msg" class="ik-msg"></p>
+    <input id="ik-dialog-input" class="ik-input" type="text" maxlength="80" style="display:none;margin-bottom:10px">
+    <div class="ik-actions">
+      <button id="ik-dialog-cancel" type="button" class="ik-btn ik-btn-cancel" style="display:none">Cancelar</button>
+      <button id="ik-dialog-ok" type="button" class="ik-btn ik-btn-primary">OK</button>
+    </div>
+  </div>
+</div>
+<script>
+(function(){
+  const wOverlay = document.getElementById("ik-welcome-overlay");
+  const wTitle = document.getElementById("ik-welcome-title");
+  const wBadge = document.getElementById("ik-welcome-badge");
+  const wMsg = document.getElementById("ik-welcome-msg");
+  const wInput = document.getElementById("ik-welcome-input");
+  const wErr = document.getElementById("ik-welcome-error");
+  const wBtn = document.getElementById("ik-welcome-btn");
+
+  const dOverlay = document.getElementById("ik-dialog-overlay");
+  const dTitle = document.getElementById("ik-dialog-title");
+  const dMsg = document.getElementById("ik-dialog-msg");
+  const dInput = document.getElementById("ik-dialog-input");
+  const dCancel = document.getElementById("ik-dialog-cancel");
+  const dOk = document.getElementById("ik-dialog-ok");
+
+  let dialogOnOk = null;
+  let dialogOnCancel = null;
+  let dialogMode = "alert";
+  let dialogEscEnabled = true;
+
+  function setWelcomeTitle(){
+    const t = (document.title || "").replace(/^[\p{Emoji}\s]+/u, "").trim();
+    wTitle.textContent = t ? t : "Bem-vindo(a)!";
+  }
+  setWelcomeTitle();
+
+  function confirmarNome(){
+    const nome = wInput.value.trim();
+    if (nome.length < 2){
+      wErr.textContent = "Por favor, digite seu nome (pelo menos 2 letras).";
+      wInput.focus();
+      return;
+    }
+    wErr.textContent = "";
+    wOverlay.classList.remove("ik-open");
+    if (typeof window.__ikAoConfirmarNome === "function"){
+      window.__ikAoConfirmarNome(nome);
+    }
+  }
+
+  wBtn.addEventListener("click", confirmarNome);
+  wInput.addEventListener("keydown", function(e){
+    if (e.key === "Enter"){ e.preventDefault(); confirmarNome(); }
+  });
+  setTimeout(function(){ try { wInput.focus(); } catch(e){} }, 120);
+
+  window.__ikAplicarAluno = function(data){
+    if (data && data.logado && data.nome){
+      const nome = String(data.nome).trim();
+      if (nome){
+        wInput.value = nome;
+        wBadge.classList.add("ik-show");
+        wMsg.textContent = "Confirme seu nome para começar:";
+        wBtn.textContent = "Confirmar e começar";
+        wErr.textContent = "";
+        return;
+      }
+    }
+    wBadge.classList.remove("ik-show");
+    wMsg.textContent = "Digite seu nome para começar a jogar:";
+    wBtn.textContent = "Começar";
+  };
+
+  window.__ikAbrirBoasVindas = function(nomeAtual){
+    wInput.value = nomeAtual || "";
+    if (!nomeAtual){
+      wBadge.classList.remove("ik-show");
+      wMsg.textContent = "Digite seu nome para começar a jogar:";
+      wBtn.textContent = "Começar";
+    }
+    wErr.textContent = "";
+    wOverlay.classList.add("ik-open");
+    setTimeout(function(){ try { wInput.focus(); } catch(e){} }, 80);
+  };
+
+  function fecharDialog(){
+    dOverlay.classList.remove("ik-open");
+    dInput.style.display = "none";
+    dCancel.style.display = "none";
+    dialogOnOk = null;
+    dialogOnCancel = null;
+  }
+
+  dOk.addEventListener("click", function(){
+    const cb = dialogOnOk;
+    const val = dInput.value;
+    const mode = dialogMode;
+    fecharDialog();
+    if (typeof cb === "function") cb(mode === "prompt" ? val : true);
+  });
+
+  dCancel.addEventListener("click", function(){
+    const cb = dialogOnCancel;
+    fecharDialog();
+    if (typeof cb === "function") cb();
+  });
+
+  dInput.addEventListener("keydown", function(e){
+    if (e.key === "Enter" && dialogMode === "prompt"){
+      e.preventDefault();
+      dOk.click();
+    }
+  });
+
+  document.addEventListener("keydown", function(e){
+    if (e.key === "Escape" && dOverlay.classList.contains("ik-open") && dialogEscEnabled){
+      const cb = dialogOnCancel;
+      fecharDialog();
+      if (typeof cb === "function") cb();
+    }
+  });
+
+  window.ikAlert = function(msg, titulo){
+    dialogMode = "alert";
+    dialogEscEnabled = true;
+    dTitle.textContent = titulo || "Aviso";
+    dMsg.textContent = String(msg || "");
+    dInput.style.display = "none";
+    dCancel.style.display = "none";
+    dOk.textContent = "OK";
+    dialogOnOk = null;
+    dialogOnCancel = null;
+    dOverlay.classList.add("ik-open");
+    setTimeout(function(){ try { dOk.focus(); } catch(e){} }, 60);
+  };
+
+  window.ikConfirm = function(msg, onConfirm, titulo, onCancel){
+    dialogMode = "confirm";
+    dialogEscEnabled = true;
+    dTitle.textContent = titulo || "Confirmar";
+    dMsg.textContent = String(msg || "");
+    dInput.style.display = "none";
+    dCancel.style.display = "inline-flex";
+    dCancel.textContent = "Cancelar";
+    dOk.textContent = "Confirmar";
+    dialogOnOk = onConfirm || null;
+    dialogOnCancel = onCancel || null;
+    dOverlay.classList.add("ik-open");
+    setTimeout(function(){ try { dOk.focus(); } catch(e){} }, 60);
+  };
+
+  window.ikPrompt = function(msg, valorInicial, onConfirm, titulo){
+    dialogMode = "prompt";
+    dialogEscEnabled = true;
+    dTitle.textContent = titulo || "Informar";
+    dMsg.textContent = String(msg || "");
+    dInput.style.display = "block";
+    dInput.value = valorInicial == null ? "" : String(valorInicial);
+    dCancel.style.display = "inline-flex";
+    dCancel.textContent = "Cancelar";
+    dOk.textContent = "OK";
+    dialogOnOk = onConfirm || null;
+    dialogOnCancel = null;
+    dOverlay.classList.add("ik-open");
+    setTimeout(function(){ try { dInput.focus(); dInput.select(); } catch(e){} }, 60);
+  };
+})();
+</script>
+
+
     <div class="tabuada-container">
         <header id="main-header">
             <div class="header-title">
                 <h1>Tabuada Interativa de Multiplicação</h1>
                 <p>Arrasta e Solta para Conferir o Resultado!</p>
             </div>
-            <button class="report-button" onclick="showOverallSummaryModal()">Relatório Geral</button>
+            <div class="ikinfo-wrap-tabmul" style="display:flex;gap:8px;flex-wrap:wrap;align-items:center;justify-content:flex-end;"><button type="button" class="ikinfo-trigger-tabmul" style="background:#ffffff;color:#2f6f2f;border:2px solid #449d44;" onclick="window.ikInfoOpen_tabmul('jogar')">📖 Como jogar &amp; BNCC</button><button class="report-button" onclick="showOverallSummaryModal()">Relatório Geral</button></div>
         </header>
         <nav class="tab-navigation" id="tabNavigation"></nav>
         <div class="tab-content-area" id="tabContentArea"></div>
@@ -103,13 +312,48 @@
     </div>
     <script>
     document.addEventListener('DOMContentLoaded', () => {
+        // ================= INTEGRAÇÃO PORTAL INFOKIDS =================
+        let infoKidsAlunoNome = "";
+        let infoKidsConclusaoEnviada = false;
+
+        function iniciarIntegracaoInfoKids(aoReceberAluno) {
+            const destino = window.parent !== window ? window.parent : window.opener;
+            window.addEventListener("message", (event) => {
+                const data = event.data;
+                if (data?.tipo === "INFOKIDS_ALUNO_IDENTIFICADO") {
+                    aoReceberAluno(data);
+                }
+            });
+            if (destino) {
+                destino.postMessage({ tipo: "INFOKIDS_PRONTO" }, "*");
+            }
+        }
+
+        function avisarInfoKidsConclusao(detalhes = {}) {
+            const payload = {
+                tipo: "INFOKIDS_ATIVIDADE_CONCLUIDA",
+                concluido: true,
+                ...detalhes,
+            };
+            const destino = window.parent !== window ? window.parent : window.opener;
+            if (destino) {
+                destino.postMessage(payload, "*");
+            }
+        }
+        window.__ikAoConfirmarNome = (nome) => { infoKidsAlunoNome = nome; };
+        iniciarIntegracaoInfoKids((data) => {
+            if (data?.logado && data.nome) {
+                infoKidsAlunoNome = data.nome;
+            }
+            if (typeof window.__ikAplicarAluno === "function") window.__ikAplicarAluno(data);
+        });
         const tabuadaData = {}, tabuadaScores = {}, tabuadaErrors = {};
         let currentTabuadaNum = 1;
         const MAX_ALLOWED_ERRORS = 4;
         for (let i = 1; i <= 10; i++) {
             tabuadaData[i] = {
                 problems: Array.from({ length: 10 }, (_, j) => ({ problem: `${i} x ${j + 1}`, answer: i * (j + 1), id: `mul-problem-${i}-${j + 1}`, solved: false, userAnswer: null })),
-                bncc: { code: `EF03MA07`, description: `Resolver e elaborar problemas de multiplicação (por 2, 3, 4, 5 e 10) com os significados de adição de parcelas iguais e elementos em uma disposição retangular, utilizando diferentes estratégias de cálculo e registros.` }
+                bncc: { code: `EF03MA07`, description: `Resolver e elaborar problemas de multiplicação (por 2, 3, 4, 5 e 10) com os significados de adição de parcelas iguais e elementos apresentados em disposição retangular, utilizando diferentes estratégias de cálculo e registros.` }
             };
             tabuadaScores[i] = 0;
             tabuadaErrors[i] = 0;
@@ -188,11 +432,12 @@
             });
         }
         window.resetTabuada = (tabuadaNum) => {
-            if (!confirm(`Tem certeza que deseja reiniciar a tabuada do ${tabuadaNum}?`)) return;
-            tabuadaScores[tabuadaNum] = 0;
-            tabuadaErrors[tabuadaNum] = 0;
-            tabuadaData[tabuadaNum].problems.forEach(p => { p.solved = false; p.userAnswer = null; });
-            showTabuada(tabuadaNum);
+            ikConfirm(`Tem certeza que deseja reiniciar a tabuada do ${tabuadaNum}?`, () => {
+                tabuadaScores[tabuadaNum] = 0;
+                tabuadaErrors[tabuadaNum] = 0;
+                tabuadaData[tabuadaNum].problems.forEach(p => { p.solved = false; p.userAnswer = null; });
+                showTabuada(tabuadaNum);
+            });
         }
         function showCompletionMessage(tabuadaNum) {
             const modal = document.getElementById('completion-modal'), title = document.getElementById('completion-message-title'), text = document.getElementById('completion-message-text'), redo = document.getElementById('redo-tabuada-button'), cont = document.getElementById('continue-tabuada-button');
@@ -204,6 +449,11 @@
             else if (errors === 0) { mTitle = 'Magnífico! 🎉'; mText += `<br>NENHUM erro! Impecável!`; } 
             else { mTitle = 'Excelente! ✨'; mText += `<br>Você teve apenas ${errors} erro(s). Quase perfeito!`; }
             title.innerHTML = mTitle; text.innerHTML = mText; modal.classList.add('is-active');
+            const todasCompletas = Object.values(tabuadaScores).every(s => s === 10) && Object.values(tabuadaErrors).every(e => e <= MAX_ALLOWED_ERRORS);
+            if (todasCompletas && !infoKidsConclusaoEnviada) {
+                infoKidsConclusaoEnviada = true;
+                avisarInfoKidsConclusao({ nome: infoKidsAlunoNome, vencedor: true });
+            }
         }
         window.closeCompletionModal = () => document.getElementById('completion-modal').classList.remove('is-active');
         window.handleRedoClick = () => { closeCompletionModal(); resetTabuada(currentTabuadaNum); }
@@ -215,10 +465,251 @@
         window.showOverallSummaryModal = () => { populateOverallSummary(); document.getElementById('overall-summary-modal').classList.add('is-active'); }
         window.closeOverallSummaryModal = () => document.getElementById('overall-summary-modal').classList.remove('is-active');
         function populateOverallSummary() { const content = document.getElementById('overall-summary-content'); let listHTML = Array.from({ length: 10 }, (_, i) => `<li>Tabuada do ${i + 1}: Acertos: ${tabuadaScores[i + 1]}/10, Erros: ${tabuadaErrors[i + 1]}</li>`).join(''); if (content) content.innerHTML = `<div class="overall-summary-content" id="overall-summary-content"><h4>Desempenho por Tabuada:</h4><ul>${listHTML}</ul><div class="summary-overall-totals">Total Geral de Acertos: ${Object.values(tabuadaScores).reduce((a, b) => a + b, 0)}/100 <br> Total Geral de Erros: ${Object.values(tabuadaErrors).reduce((a, b) => a + b, 0)}</div></div>`; }
-        window.resetAllTabuadas = () => { if (!confirm('Tem certeza que deseja reiniciar TODAS as tabuadas?')) return; closeOverallSummaryModal(); for (let i = 1; i <= 10; i++) { tabuadaScores[i] = 0; tabuadaErrors[i] = 0; tabuadaData[i].problems.forEach(p => { p.solved = false; p.userAnswer = null; }); } showTabuada(1); }
+        window.resetAllTabuadas = () => { ikConfirm('Tem certeza que deseja reiniciar TODAS as tabuadas?', () => { infoKidsConclusaoEnviada = false; closeOverallSummaryModal(); for (let i = 1; i <= 10; i++) { tabuadaScores[i] = 0; tabuadaErrors[i] = 0; tabuadaData[i].problems.forEach(p => { p.solved = false; p.userAnswer = null; }); } showTabuada(1); }); }
         renderTabNavigation();
         showTabuada(1);
     });
     </script>
+
+<!-- ================= MODAL COMO JOGAR & BNCC (tabmul) ================= -->
+<style>
+  .ikinfo-trigger-tabmul{
+    display:inline-flex;align-items:center;justify-content:center;gap:6px;
+    background:#449d44;color:#ffffff;border:none;
+    border-radius:999px;padding:8px 14px;font-size:.86rem;font-weight:700;
+    cursor:pointer;box-shadow:0 3px 10px rgba(0,0,0,.18);
+    transition:transform .15s,filter .15s;font-family:inherit;line-height:1.1;
+    white-space:nowrap;
+  }
+  .ikinfo-trigger-tabmul:hover{transform:translateY(-1px);filter:brightness(1.06);}
+  .ikinfo-trigger-tabmul:active{transform:scale(.97);}
+  .ikinfo-overlay{
+    position:fixed;inset:0;background:rgba(15,23,42,.72);
+    backdrop-filter:blur(4px);-webkit-backdrop-filter:blur(4px);
+    display:none;align-items:center;justify-content:center;padding:16px;
+    z-index:99990;font-family:"Segoe UI",Roboto,Arial,sans-serif;box-sizing:border-box;
+  }
+  .ikinfo-overlay.open{display:flex;}
+  .ikinfo-overlay *{box-sizing:border-box;}
+  .ikinfo-modal{
+    background:#ffffff;color:#1e293b;width:100%;max-width:720px;max-height:90vh;
+    border-radius:20px;border:3px solid #5cb85c;
+    box-shadow:0 24px 60px rgba(0,0,0,.38);
+    display:flex;flex-direction:column;overflow:hidden;
+    animation:ikinfoPop .2s ease-out;text-align:left;
+  }
+  @keyframes ikinfoPop{
+    from{opacity:0;transform:scale(.94) translateY(8px);}
+    to{opacity:1;transform:scale(1) translateY(0);}
+  }
+  .ikinfo-head{
+    background:linear-gradient(135deg,#5cb85c,#449d44);
+    color:#fff;padding:14px 18px;display:flex;align-items:center;justify-content:space-between;gap:12px;
+  }
+  .ikinfo-head h2{margin:0;font-size:1.15rem;font-weight:800;line-height:1.25;color:#fff;}
+  .ikinfo-close-x{
+    background:rgba(255,255,255,.22);color:#fff;border:none;width:34px;height:34px;
+    border-radius:50%;font-size:1.2rem;font-weight:700;cursor:pointer;line-height:1;
+    display:flex;align-items:center;justify-content:center;flex-shrink:0;
+  }
+  .ikinfo-close-x:hover{background:rgba(255,255,255,.35);}
+  .ikinfo-tabs{
+    display:flex;gap:6px;padding:10px 16px 0;background:#f8fafc;border-bottom:2px solid #e2e8f0;
+  }
+  .ikinfo-tab{
+    flex:1;border:none;background:transparent;color:#475569;
+    padding:10px 12px;font-size:.92rem;font-weight:800;cursor:pointer;
+    border-radius:12px 12px 0 0;border-bottom:3px solid transparent;
+    transition:background .15s,color .15s;font-family:inherit;
+  }
+  .ikinfo-tab:hover{background:#eef2ff;color:#449d44;}
+  .ikinfo-tab.active{
+    background:#fff;color:#449d44;border-bottom-color:#5cb85c;
+    box-shadow:0 -2px 8px rgba(0,0,0,.04);
+  }
+  .ikinfo-body{
+    padding:16px 18px;overflow-y:auto;font-size:.9rem;line-height:1.5;color:#334155;
+  }
+  .ikinfo-pane{display:none;}
+  .ikinfo-pane.active{display:block;}
+  .ikinfo-step{
+    display:flex;gap:10px;align-items:flex-start;
+    background:#f0fdf4;border:1px solid #e2e8f0;border-left:4px solid #5cb85c;
+    border-radius:12px;padding:10px 12px;margin-bottom:9px;
+  }
+  .ikinfo-step-ico{font-size:1.35rem;line-height:1.1;flex-shrink:0;}
+  .ikinfo-step strong{display:block;color:#0f172a;font-size:.92rem;margin-bottom:2px;}
+  .ikinfo-tip{
+    background:#fef9c3;border:1px solid #fde047;color:#713f12;
+    border-radius:12px;padding:10px 12px;margin-top:10px;font-size:.86rem;
+  }
+  .ikinfo-grid{
+    display:grid;grid-template-columns:repeat(auto-fit,minmax(145px,1fr));gap:8px;margin:10px 0;
+  }
+  .ikinfo-mini{
+    background:#f8fafc;border:1px solid #e2e8f0;border-radius:10px;padding:8px 10px;font-size:.82rem;
+  }
+  .ikinfo-mini b{display:block;color:#449d44;margin-bottom:2px;}
+  .ikinfo-bncc-intro{
+    background:#f0fdf4;border-radius:12px;padding:10px 12px;margin-bottom:12px;
+    font-size:.85rem;color:#334155;border:1px solid #e2e8f0;
+  }
+  .ikinfo-hab{
+    background:#f8fafc;border:1px solid #e2e8f0;border-left:4px solid #5cb85c;
+    border-radius:12px;padding:10px 12px;margin-bottom:9px;
+  }
+  .ikinfo-hab-top{display:flex;flex-wrap:wrap;align-items:center;gap:6px;margin-bottom:4px;}
+  .ikinfo-code{
+    background:#5cb85c;color:#fff;font-weight:800;font-size:.8rem;
+    padding:2px 8px;border-radius:6px;letter-spacing:.3px;
+  }
+  .ikinfo-year{
+    background:#e2e8f0;color:#1e293b;font-weight:700;font-size:.76rem;
+    padding:2px 7px;border-radius:6px;
+  }
+  .ikinfo-unit{
+    background:#fff;border:1px solid #cbd5e1;color:#475569;font-weight:600;
+    font-size:.74rem;padding:1px 7px;border-radius:6px;
+  }
+  .ikinfo-desc{margin:4px 0;color:#0f172a;font-size:.87rem;font-style:italic;}
+  .ikinfo-note{margin-top:3px;color:#475569;font-size:.8rem;}
+  .ikinfo-foot{
+    padding:10px 18px;border-top:1px solid #e2e8f0;background:#f8fafc;
+    display:flex;justify-content:flex-end;
+  }
+  .ikinfo-btn-close{
+    background:linear-gradient(135deg,#5cb85c,#449d44);color:#fff;
+    border:none;border-radius:10px;padding:9px 20px;font-size:.9rem;font-weight:800;
+    cursor:pointer;font-family:inherit;
+  }
+  .ikinfo-btn-close:hover{filter:brightness(1.06);}
+  .ikinfo-source{font-size:.74rem;color:#64748b;margin-top:8px;}
+</style>
+<div id="ikinfo-overlay-tabmul" class="ikinfo-overlay" role="dialog" aria-modal="true" aria-labelledby="ikinfo-title-tabmul">
+  <div class="ikinfo-modal">
+    <div class="ikinfo-head">
+      <h2 id="ikinfo-title-tabmul">Tabuada de Multiplicação — Como jogar & BNCC</h2>
+      <button type="button" class="ikinfo-close-x" onclick="window.ikInfoClose_tabmul()" aria-label="Fechar">×</button>
+    </div>
+    <div class="ikinfo-tabs" role="tablist">
+      <button type="button" class="ikinfo-tab active" role="tab" onclick="window.ikInfoTab_tabmul(this, 'jogar')">🎮 Como jogar</button>
+      <button type="button" class="ikinfo-tab" role="tab" onclick="window.ikInfoTab_tabmul(this, 'bncc')">📚 BNCC</button>
+    </div>
+    <div class="ikinfo-body">
+      <div id="ikinfo-pane-jogar-tabmul" class="ikinfo-pane active">
+      <div class="ikinfo-step">
+        <span class="ikinfo-step-ico">🖱️</span>
+        <div><strong>Arraste e solte os resultados</strong><span>Escolha uma tabuada de <b>1 a 10</b> e arraste os números da área inferior para os espaços de resposta correspondentes (funciona com mouse ou toque).</span></div>
+      </div>
+      <div class="ikinfo-step">
+        <span class="ikinfo-step-ico">✅</span>
+        <div><strong>Feedback imediato</strong><span>Quando o resultado está correto, o espaço fica verde e soma pontos (até <b>10/10</b> em cada tabuada). Se errar, o contador de erros sobe e o número pode ser tentado de novo.</span></div>
+      </div>
+      <div class="ikinfo-step">
+        <span class="ikinfo-step-ico">⚠️</span>
+        <div><strong>Limite recomendado de erros</strong><span>Cada tabuada recomenda no máximo <b>4 erros</b>. Se ultrapassar esse limite, o jogo alerta e libera o botão para refazer aquela tabuada.</span></div>
+      </div>
+      <div class="ikinfo-step">
+        <span class="ikinfo-step-ico">📈</span>
+        <div><strong>Relatório Geral</strong><span>Clique em <b>Relatório Geral</b> no topo para visualizar o resumo completo de acertos, erros e status em todas as 10 tabuadas.</span></div>
+      </div>
+      <div class="ikinfo-step">
+        <span class="ikinfo-step-ico">🔄</span>
+        <div><strong>Zerar progresso</strong><span>No relatório geral você também pode reiniciar todas as tabuadas quando quiser praticar tudo novamente.</span></div>
+      </div><div class="ikinfo-tip">🏁 <b>Conclusão no InfoKids:</b> a atividade é contabilizada como concluída apenas quando você alcança <b>10/10 em todas as 10 tabuadas</b> com <b>até 4 erros em cada uma</b>.</div></div>
+      <div id="ikinfo-pane-bncc-tabmul" class="ikinfo-pane"><div class="ikinfo-bncc-intro"><b>Componente:</b> Matemática • <b>Etapa:</b> Ensino Fundamental (Anos Iniciais) • <b>Foco:</b> construção e memorização significativa das tabuadas de multiplicação (1 a 10) com cálculo mental.</div>
+      <div class="ikinfo-hab">
+        <div class="ikinfo-hab-top">
+          <span class="ikinfo-code">EF02MA07</span>
+          <span class="ikinfo-year">2º ano</span>
+          <span class="ikinfo-unit">Números</span>
+        </div>
+        <div class="ikinfo-desc">"Resolver e elaborar problemas de multiplicação (por 2, 3, 4 e 5) com a ideia de adição de parcelas iguais por meio de estratégias e formas de registro pessoais, utilizando ou não suporte de imagens e/ou material manipulável."</div>
+        <div class="ikinfo-note">→ Apoiando a introdução das tabuadas do 2, 3, 4 e 5.</div>
+      </div>
+      <div class="ikinfo-hab">
+        <div class="ikinfo-hab-top">
+          <span class="ikinfo-code">EF03MA03</span>
+          <span class="ikinfo-year">3º ano</span>
+          <span class="ikinfo-unit">Números</span>
+        </div>
+        <div class="ikinfo-desc">"Construir e utilizar fatos básicos da adição e da multiplicação para o cálculo mental ou escrito."</div>
+        <div class="ikinfo-note">→ Alinhamento direto com a prática ágil de arrastar e soltar fatos básicos.</div>
+      </div>
+      <div class="ikinfo-hab">
+        <div class="ikinfo-hab-top">
+          <span class="ikinfo-code">EF03MA07</span>
+          <span class="ikinfo-year">3º ano</span>
+          <span class="ikinfo-unit">Números</span>
+        </div>
+        <div class="ikinfo-desc">"Resolver e elaborar problemas de multiplicação (por 2, 3, 4, 5 e 10) com os significados de adição de parcelas iguais e elementos apresentados em disposição retangular, utilizando diferentes estratégias de cálculo e registros."</div>
+        <div class="ikinfo-note">→ Habilidade principal exibida no cabeçalho das tabuadas.</div>
+      </div>
+      <div class="ikinfo-hab">
+        <div class="ikinfo-hab-top">
+          <span class="ikinfo-code">EF04MA05</span>
+          <span class="ikinfo-year">4º ano</span>
+          <span class="ikinfo-unit">Números</span>
+        </div>
+        <div class="ikinfo-desc">"Utilizar as propriedades das operações para desenvolver estratégias de cálculo."</div>
+        <div class="ikinfo-note">→ Estimula o uso da propriedade comutativa e de padrões numéricos.</div>
+      </div>
+      <div class="ikinfo-hab">
+        <div class="ikinfo-hab-top">
+          <span class="ikinfo-code">EF04MA06</span>
+          <span class="ikinfo-year">4º ano</span>
+          <span class="ikinfo-unit">Números</span>
+        </div>
+        <div class="ikinfo-desc">"Resolver e elaborar problemas envolvendo diferentes significados da multiplicação (adição de parcelas iguais, organização retangular e proporcionalidade), utilizando estratégias diversas, como cálculo por estimativa, cálculo mental e algoritmos."</div>
+        <div class="ikinfo-note">→ Abrange a consolidação das tabuadas do 6, 7, 8 e 9.</div>
+      </div>
+      <div class="ikinfo-hab">
+        <div class="ikinfo-hab-top">
+          <span class="ikinfo-code">EF05MA08</span>
+          <span class="ikinfo-year">5º ano</span>
+          <span class="ikinfo-unit">Números</span>
+        </div>
+        <div class="ikinfo-desc">"Resolver e elaborar problemas de multiplicação e divisão com números naturais e com números racionais cuja representação decimal é finita (com multiplicador natural e divisor natural e diferente de zero), utilizando estratégias diversas, como cálculo por estimativa, cálculo mental e algoritmos."</div>
+        <div class="ikinfo-note">→ Consolidação de fluência em multiplicação com naturais.</div>
+      </div><div class="ikinfo-source">Fonte: Base Nacional Comum Curricular (BNCC) — Matemática, Ensino Fundamental (Anos Iniciais), MEC.</div></div>
+    </div>
+    <div class="ikinfo-foot">
+      <button type="button" class="ikinfo-btn-close" onclick="window.ikInfoClose_tabmul()">Entendi, vamos jogar!</button>
+    </div>
+  </div>
+</div>
+<script>
+  window.ikInfoOpen_tabmul = function(tab){
+    var ov = document.getElementById('ikinfo-overlay-tabmul');
+    if (!ov) return;
+    ov.classList.add('open');
+    var target = tab === 'bncc' ? 'bncc' : 'jogar';
+    var btns = ov.querySelectorAll('.ikinfo-tab');
+    btns.forEach(function(b, i){
+      b.classList.toggle('active', (target === 'jogar' && i === 0) || (target === 'bncc' && i === 1));
+    });
+    ov.querySelector('#ikinfo-pane-jogar-tabmul').classList.toggle('active', target === 'jogar');
+    ov.querySelector('#ikinfo-pane-bncc-tabmul').classList.toggle('active', target === 'bncc');
+  };
+  window.ikInfoClose_tabmul = function(){
+    var ov = document.getElementById('ikinfo-overlay-tabmul');
+    if (ov) ov.classList.remove('open');
+  };
+  window.ikInfoTab_tabmul = function(btn, which){
+    var ov = document.getElementById('ikinfo-overlay-tabmul');
+    if (!ov) return;
+    ov.querySelectorAll('.ikinfo-tab').forEach(function(b){ b.classList.remove('active'); });
+    btn.classList.add('active');
+    ov.querySelector('#ikinfo-pane-jogar-tabmul').classList.toggle('active', which === 'jogar');
+    ov.querySelector('#ikinfo-pane-bncc-tabmul').classList.toggle('active', which === 'bncc');
+  };
+  (function(){
+    var ov = document.getElementById('ikinfo-overlay-tabmul');
+    if (ov) ov.addEventListener('click', function(e){ if (e.target === ov) window.ikInfoClose_tabmul(); });
+    document.addEventListener('keydown', function(e){ if (e.key === 'Escape') window.ikInfoClose_tabmul(); });
+  })();
+</script>
+<!-- ================= FIM MODAL COMO JOGAR & BNCC (tabmul) ================= -->
+
 </body>
 </html>
